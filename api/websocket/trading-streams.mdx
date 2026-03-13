@@ -1,0 +1,530 @@
+---
+title: 'Trading Data Streams'
+description: 'Subscribe to private trading data streams'
+---
+
+## Overview
+
+Trading data streams provide real-time updates for private trading activity including orders, fills, positions, and account movements. These streams require authentication.
+
+<Info>
+  Trading streams require authenticated WebSocket connections. Set authentication parameters using `ws.setParams({ api_key: 'your-key' })` or include them in the URL.
+</Info>
+
+## Order Streams
+
+### Order Updates (order)
+
+Subscribes to order creation and updates for your account.
+
+```typescript
+ws.subscribe({
+  stream: 'order',
+  params: {
+    sub_account_id: '2345123',
+    instrument: 'BTC_USDT_Perp'  // optional
+  },
+  onData: (order) => {
+    console.log('Order update:', order.order_id)
+    console.log('Status:', order.status)
+    console.log('Filled:', order.filled_size)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="sub_account_id" type="string" required>
+  Sub-account ID to filter by
+</ParamField>
+
+<ParamField path="instrument" type="string">
+  Instrument filter (e.g., `BTC_USDT_Perp`). Omit to receive all orders.
+</ParamField>
+
+**Data Type:** `IOrder`
+
+```typescript
+interface IOrder {
+  order_id?: string
+  client_order_id?: string
+  instrument?: string
+  side?: 'BUY' | 'SELL'
+  type?: 'MARKET' | 'LIMIT' | 'STOP_MARKET' | 'STOP_LIMIT'
+  status?: 'OPEN' | 'FILLED' | 'CANCELLED' | 'REJECTED' | 'EXPIRED'
+  price?: string
+  size?: string
+  filled_size?: string
+  remaining_size?: string
+  time_in_force?: 'GTC' | 'IOC' | 'FOK' | 'GTD'
+  created_at?: string
+  updated_at?: string
+  // ... additional fields
+}
+```
+
+**Use Cases:**
+- Track order lifecycle from creation to completion
+- Monitor order status changes
+- Update UI with real-time order state
+
+### Order State Updates (state)
+
+Subscribes to streamlined order state changes (higher throughput, lower latency).
+
+```typescript
+ws.subscribe({
+  stream: 'state',
+  params: {
+    sub_account_id: '2345123',
+    instrument: 'ETH_USDT_Perp'
+  },
+  onData: (state) => {
+    console.log('Order ID:', state.order_id)
+    console.log('State:', state.state)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="sub_account_id" type="string" required>
+  Sub-account ID to filter by
+</ParamField>
+
+<ParamField path="instrument" type="string">
+  Instrument filter. Omit for all instruments.
+</ParamField>
+
+**Data Type:** `IOrderStateFeed`
+
+```typescript
+interface IOrderStateFeed {
+  order_id?: string
+  client_order_id?: string
+  state?: string  // Order state code
+  // Minimal payload for high-frequency updates
+}
+```
+
+<Info>
+  The `state` stream only includes state changes, not full order details. Use it when you need maximum performance and already maintain order state locally.
+</Info>
+
+### Order Groups (group)
+
+Subscribes to order group creation events.
+
+```typescript
+ws.subscribe({
+  stream: 'group',
+  params: {
+    sub_account_id: '2345123'
+  },
+  onData: (group) => {
+    console.log('New order group:', group.group_id)
+    console.log('Client order IDs:', group.client_order_ids)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="sub_account_id" type="string" required>
+  Sub-account ID to filter by
+</ParamField>
+
+**Data Type:** `IClientOrderIDsByGroup`
+
+```typescript
+interface IClientOrderIDsByGroup {
+  group_id?: string
+  client_order_ids?: string[]
+}
+```
+
+## Fill Stream
+
+### Private Trades (fill)
+
+Subscribes to trade executions (fills) for your orders.
+
+```typescript
+ws.subscribe({
+  stream: 'fill',
+  params: {
+    sub_account_id: '2345123',
+    instrument: 'BTC_USDT_Perp'
+  },
+  onData: (fill) => {
+    console.log('Fill ID:', fill.fill_id)
+    console.log('Price:', fill.price)
+    console.log('Size:', fill.size)
+    console.log('Fee:', fill.fee)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="sub_account_id" type="string" required>
+  Sub-account ID to filter by
+</ParamField>
+
+<ParamField path="instrument" type="string">
+  Instrument filter. Omit for all instruments.
+</ParamField>
+
+**Data Type:** `IFill`
+
+```typescript
+interface IFill {
+  fill_id?: string
+  order_id?: string
+  client_order_id?: string
+  instrument?: string
+  side?: 'BUY' | 'SELL'
+  price?: string
+  size?: string
+  fee?: string
+  fee_currency?: string
+  liquidity_role?: 'MAKER' | 'TAKER'
+  trade_id?: string
+  created_at?: string
+}
+```
+
+**Use Cases:**
+- Calculate realized PnL
+- Track trading fees
+- Reconcile executed trades
+- Update position calculations
+
+## Position Stream
+
+### Position Updates (position)
+
+Subscribes to position changes triggered by trades or leverage updates.
+
+```typescript
+ws.subscribe({
+  stream: 'position',
+  params: {
+    sub_account_id: '2345123',
+    instrument: 'BTC_USDT_Perp'
+  },
+  onData: (position) => {
+    console.log('Position size:', position.size)
+    console.log('Entry price:', position.entry_price)
+    console.log('Unrealized PnL:', position.unrealized_pnl)
+    console.log('Leverage:', position.leverage)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="sub_account_id" type="string" required>
+  Sub-account ID to filter by
+</ParamField>
+
+<ParamField path="instrument" type="string">
+  Instrument filter. Omit for all positions.
+</ParamField>
+
+**Data Type:** `IPositions`
+
+```typescript
+interface IPositions {
+  sub_account_id?: string
+  instrument?: string
+  size?: string
+  entry_price?: string
+  mark_price?: string
+  unrealized_pnl?: string
+  realized_pnl?: string
+  leverage?: string
+  liquidation_price?: string
+  margin_mode?: 'ISOLATED' | 'CROSS'
+  updated_at?: string
+}
+```
+
+**Update Triggers:**
+- Trade execution (fill)
+- Leverage configuration changes
+- Position liquidation
+
+## Account Movement Streams
+
+### Deposits (deposit)
+
+Subscribes to deposit updates for your main account.
+
+```typescript
+ws.subscribe({
+  stream: 'deposit',
+  params: {
+    main_account_id: '0x9fe3758b67ce7a2875ee4b452f01a5282d84ed8a'
+  },
+  onData: (deposit) => {
+    console.log('Deposit ID:', deposit.deposit_id)
+    console.log('Amount:', deposit.amount)
+    console.log('Currency:', deposit.currency)
+    console.log('Status:', deposit.status)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="main_account_id" type="string" required>
+  Main account ID (Ethereum address format)
+</ParamField>
+
+**Data Type:** `IDeposit`
+
+```typescript
+interface IDeposit {
+  deposit_id?: string
+  to_account_id?: string
+  currency?: string
+  amount?: string
+  status?: 'PENDING' | 'CONFIRMED' | 'FAILED'
+  tx_hash?: string
+  created_at?: string
+  confirmed_at?: string
+}
+```
+
+### Withdrawals (withdrawal)
+
+Subscribes to withdrawal updates from your main account.
+
+```typescript
+ws.subscribe({
+  stream: 'withdrawal',
+  params: {
+    main_account_id: '0x9fe3758b67ce7a2875ee4b452f01a5282d84ed8a'
+  },
+  onData: (withdrawal) => {
+    console.log('Withdrawal ID:', withdrawal.withdrawal_id)
+    console.log('Amount:', withdrawal.amount)
+    console.log('Status:', withdrawal.status)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="main_account_id" type="string" required>
+  Main account ID (Ethereum address format)
+</ParamField>
+
+**Data Type:** `IWithdrawal`
+
+```typescript
+interface IWithdrawal {
+  withdrawal_id?: string
+  from_account_id?: string
+  to_address?: string
+  currency?: string
+  amount?: string
+  status?: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+  tx_hash?: string
+  created_at?: string
+  completed_at?: string
+}
+```
+
+### Transfers (transfer)
+
+Subscribes to internal transfer updates between accounts.
+
+```typescript
+ws.subscribe({
+  stream: 'transfer',
+  params: {
+    main_account_id: '0x9fe3758b67ce7a2875ee4b452f01a5282d84ed8a',
+    sub_account_id: '2345123'  // optional
+  },
+  onData: (transfer) => {
+    console.log('Transfer ID:', transfer.transfer_id)
+    console.log('From:', transfer.from_account_id, transfer.from_sub_account_id)
+    console.log('To:', transfer.to_account_id, transfer.to_sub_account_id)
+    console.log('Amount:', transfer.amount, transfer.currency)
+  }
+})
+```
+
+**Parameters:**
+<ParamField path="main_account_id" type="string" required>
+  Main account ID
+</ParamField>
+
+<ParamField path="sub_account_id" type="string">
+  Sub-account ID to filter by. Omit to receive transfers for all sub-accounts.
+</ParamField>
+
+**Data Type:** `ITransferHistory`
+
+```typescript
+interface ITransferHistory {
+  transfer_id?: string
+  from_account_id?: string
+  from_sub_account_id?: string
+  to_account_id?: string
+  to_sub_account_id?: string
+  currency?: string
+  amount?: string
+  status?: 'PENDING' | 'COMPLETED' | 'FAILED'
+  created_at?: string
+}
+```
+
+## Complete Trading Example
+
+```typescript
+import { WS } from '@grvt/client/ws'
+
+const ws = new WS({
+  url: 'wss://trade.dev.gravitymarkets.io/ws',
+  timeout: 30000,
+  reconnectStrategy: (retries) => Math.min(1000 * Math.pow(2, retries), 30000)
+})
+
+// Set authentication
+ws.setParams({ api_key: process.env.GRVT_API_KEY })
+
+const subAccountId = '2345123'
+const instrument = 'BTC_USDT_Perp'
+
+// Subscribe to all trading streams for an instrument
+const subs = ws.subscribes(
+  // Orders
+  {
+    stream: 'order',
+    params: { sub_account_id: subAccountId, instrument },
+    onData: (order) => {
+      console.log(`Order ${order.order_id}: ${order.status}`)
+    }
+  },
+  // Fills
+  {
+    stream: 'fill',
+    params: { sub_account_id: subAccountId, instrument },
+    onData: (fill) => {
+      console.log(`Fill ${fill.fill_id}: ${fill.size} @ ${fill.price}`)
+    }
+  },
+  // Positions
+  {
+    stream: 'position',
+    params: { sub_account_id: subAccountId, instrument },
+    onData: (position) => {
+      console.log(`Position: ${position.size} (${position.unrealized_pnl} PnL)`)
+    }
+  },
+  // Deposits
+  {
+    stream: 'deposit',
+    params: { main_account_id: '0x9fe...' },
+    onData: (deposit) => {
+      console.log(`Deposit: ${deposit.amount} ${deposit.currency}`)
+    }
+  }
+)
+
+// Handle connection
+ws.onConnect(() => console.log('Connected to trading streams'))
+ws.onError((error) => console.error('Stream error:', error))
+
+// Connect
+ws.connect()
+
+// Clean up on exit
+process.on('SIGINT', () => {
+  ws.unsubscribe(...subs)
+  ws.disconnect()
+  process.exit()
+})
+```
+
+## Subscription Patterns
+
+### All Orders for Sub-Account
+
+```typescript
+// Omit instrument to receive all orders
+ws.subscribe({
+  stream: 'order',
+  params: { sub_account_id: '2345123' },
+  onData: (order) => {
+    // Receives orders for all instruments
+  }
+})
+```
+
+### All Positions for Sub-Account
+
+```typescript
+ws.subscribe({
+  stream: 'position',
+  params: { sub_account_id: '2345123' },
+  onData: (position) => {
+    // Receives position updates for all instruments
+  }
+})
+```
+
+### All Transfers (Main + Sub Accounts)
+
+```typescript
+// Only main account ID - receives transfers for all sub-accounts
+ws.subscribe({
+  stream: 'transfer',
+  params: { main_account_id: '0x9fe...' },
+  onData: (transfer) => {
+    // Receives all transfers related to main account
+  }
+})
+```
+
+## Error Handling
+
+```typescript
+ws.subscribe({
+  stream: 'order',
+  params: { sub_account_id: '2345123' },
+  onData: (order) => {
+    console.log('Order:', order.order_id)
+  },
+  onError: (error) => {
+    if (error.code === 1003) {
+      console.error('Malformed request')
+    } else if (error.status === 401) {
+      console.error('Authentication failed')
+    } else {
+      console.error('Subscription error:', error.message)
+    }
+  }
+})
+```
+
+## Sequence Numbers
+
+All trading stream messages include sequence numbers for ordering:
+
+```typescript
+ws.subscribe({
+  stream: 'fill',
+  params: { sub_account_id: '2345123' },
+  onData: (fill, metadata) => {
+    console.log('Sequence:', metadata.sequence_number)
+    console.log('Previous:', metadata.prev_sequence_number)
+  }
+})
+```
+
+**Sequence Number Types:**
+- **Gateway Sequence**: Increments per stream, resets on gateway restart (default)
+- **Global Sequence**: Cluster-wide unique, never resets (set `use_global_sequence_number: true`)
+
+**Guarantees:**
+- Snapshots: `sequence_number = 0`
+- Deltas: `sequence_number >= 1`
+- Always monotonically increases by 1
+- Duplicates possible (network retries) - handle idempotently

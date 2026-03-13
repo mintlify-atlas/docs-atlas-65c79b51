@@ -1,80 +1,352 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Get started with the GRVT JavaScript Client SDK in minutes
 ---
 
-## Get started in three steps
+## Overview
 
-Get your documentation site running locally and make your first customization.
+This guide will walk you through making your first API calls using the GRVT JavaScript Client SDK. We'll cover both the Market Data Gateway (MDG) for public data and the Trading Data Gateway (TDG) for authenticated trading operations.
 
-### Step 1: Set up your local environment
+## Prerequisites
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+<Steps>
+  <Step title="Install the SDK">
+    First, install the GRVT client package:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```bash
+    npm install @grvt/client
+    ```
+  </Step>
+  
+  <Step title="Import the library">
+    Import the SDK in your JavaScript or TypeScript file:
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```typescript
+    import GRVT from '@grvt/client'
+    ```
+  </Step>
+</Steps>
 
-### Step 2: Deploy your changes
+## Market Data Gateway (MDG)
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+The MDG client provides access to public market data without authentication.
+
+<Steps>
+  <Step title="Initialize the MDG client">
+    Create a new MDG instance with your host configuration:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```typescript
+    const mdg = new GRVT.MDG({
+      host: 'https://market-data.dev.gravitymarkets.io',
+      version: 'v1'
+    })
+    ```
+    
+    <Info>
+      The `version` parameter is optional and defaults to `'v1'` if not specified.
+    </Info>
+  </Step>
+  
+  <Step title="Fetch instrument data">
+    Query instrument information:
+    
+    ```typescript
+    // Get a specific instrument
+    const instrument = await mdg.instrument({
+      instrument: 'BTC_USDT_Perp'
+    })
+    
+    console.log('Instrument:', instrument)
+    ```
+  </Step>
+  
+  <Step title="Get ticker information">
+    Retrieve current ticker data:
+    
+    ```typescript
+    // Get ticker for an instrument
+    const ticker = await mdg.ticker({
+      instrument: 'BTC_USDT_Perp'
+    })
+    
+    console.log('Ticker:', ticker)
+    ```
+  </Step>
+  
+  <Step title="Query orderbook data">
+    Fetch orderbook levels:
+    
+    ```typescript
+    // Get orderbook
+    const orderbook = await mdg.orderBook({
+      instrument: 'BTC_USDT_Perp',
+      depth: 10
+    })
+    
+    console.log('Orderbook:', orderbook)
+    ```
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+### Complete MDG Example
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+```typescript
+import GRVT from '@grvt/client'
 
-### Step 3: Go live
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.dev.gravitymarkets.io',
+  version: 'v1'
+})
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+async function fetchMarketData() {
+  try {
+    // Get all instruments
+    const instruments = await mdg.allInstruments({})
+    console.log('Available instruments:', instruments)
+    
+    // Get mini ticker for quick market overview
+    const miniTicker = await mdg.miniTicker({
+      instrument: 'BTC_USDT_Perp'
+    })
+    console.log('Mini ticker:', miniTicker)
+    
+    // Get recent trades
+    const trades = await mdg.tradesHistory({
+      instrument: 'BTC_USDT_Perp',
+      limit: 50
+    })
+    console.log('Recent trades:', trades)
+    
+    // Get candlestick data
+    const candlesticks = await mdg.candlestick({
+      instrument: 'BTC_USDT_Perp',
+      interval: '1H',
+      limit: 100
+    })
+    console.log('Candlesticks:', candlesticks)
+  } catch (error) {
+    console.error('Error fetching market data:', error.message)
+  }
+}
 
-## Next steps
+fetchMarketData()
+```
 
-Now that you have your docs running, explore these key features:
+## Trading Data Gateway (TDG)
+
+The TDG client provides access to trading operations and account data. It requires authentication via cookies.
+
+<Steps>
+  <Step title="Initialize the TDG client">
+    Create a new TDG instance:
+    
+    ```typescript
+    const tdg = new GRVT.TDG({
+      host: 'https://trade.dev.gravitymarkets.io',
+      version: 'v1'
+    })
+    ```
+    
+    <Warning>
+      TDG endpoints require authentication. The SDK uses cookie-based authentication with `withCredentials: true` by default.
+    </Warning>
+  </Step>
+  
+  <Step title="Check account summary">
+    Retrieve your sub-account summary:
+    
+    ```typescript
+    // Get account summary
+    const summary = await tdg.subAccountSummary({
+      sub_account_id: 'your-sub-account-id'
+    })
+    
+    console.log('Account summary:', summary)
+    ```
+  </Step>
+  
+  <Step title="View open positions">
+    Query your current positions:
+    
+    ```typescript
+    // Get all positions
+    const positions = await tdg.positions({
+      sub_account_id: 'your-sub-account-id'
+    })
+    
+    console.log('Positions:', positions)
+    ```
+  </Step>
+  
+  <Step title="Create an order">
+    Place a new order:
+    
+    ```typescript
+    // Create a limit order
+    const order = await tdg.createOrder({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC_USDT_Perp',
+      size: '0.1',
+      limit_price: '50000',
+      side: 'BUY',
+      time_in_force: 'GTC',
+      order_type: 'LIMIT'
+    })
+    
+    console.log('Order created:', order)
+    ```
+  </Step>
+  
+  <Step title="Query open orders">
+    View your active orders:
+    
+    ```typescript
+    // Get open orders
+    const openOrders = await tdg.openOrders({
+      sub_account_id: 'your-sub-account-id'
+    })
+    
+    console.log('Open orders:', openOrders)
+    ```
+  </Step>
+</Steps>
+
+### Complete TDG Example
+
+```typescript
+import GRVT from '@grvt/client'
+
+const tdg = new GRVT.TDG({
+  host: 'https://trade.dev.gravitymarkets.io',
+  version: 'v1'
+})
+
+const SUB_ACCOUNT_ID = 'your-sub-account-id'
+
+async function tradingExample() {
+  try {
+    // Get account summary
+    const summary = await tdg.subAccountSummary({
+      sub_account_id: SUB_ACCOUNT_ID
+    })
+    console.log('Account balance:', summary)
+    
+    // Check current positions
+    const positions = await tdg.positions({
+      sub_account_id: SUB_ACCOUNT_ID
+    })
+    console.log('Current positions:', positions)
+    
+    // Pre-check order before placing
+    const preCheck = await tdg.preOrderCheck({
+      sub_account_id: SUB_ACCOUNT_ID,
+      instrument: 'BTC_USDT_Perp',
+      size: '0.1',
+      limit_price: '50000',
+      side: 'BUY',
+      order_type: 'LIMIT'
+    })
+    
+    if (preCheck.success) {
+      // Place the order
+      const order = await tdg.createOrder({
+        sub_account_id: SUB_ACCOUNT_ID,
+        instrument: 'BTC_USDT_Perp',
+        size: '0.1',
+        limit_price: '50000',
+        side: 'BUY',
+        time_in_force: 'GTC',
+        order_type: 'LIMIT'
+      })
+      console.log('Order placed:', order)
+    }
+    
+    // View order history
+    const history = await tdg.orderHistory({
+      sub_account_id: SUB_ACCOUNT_ID,
+      limit: 50
+    })
+    console.log('Order history:', history)
+    
+    // View fill history
+    const fills = await tdg.fillHistory({
+      sub_account_id: SUB_ACCOUNT_ID,
+      limit: 50
+    })
+    console.log('Fill history:', fills)
+  } catch (error) {
+    console.error('Trading error:', error.message)
+  }
+}
+
+tradingExample()
+```
+
+## Error Handling
+
+The SDK automatically handles API errors and includes error messages from the server:
+
+```typescript
+try {
+  const result = await mdg.instrument({
+    instrument: 'INVALID_INSTRUMENT'
+  })
+} catch (error) {
+  // Error message will contain the API error message
+  console.error('API Error:', error.message)
+  console.error('Full error:', error.response?.data)
+}
+```
+
+## Custom Axios Configuration
+
+You can pass custom Axios configuration to any API method:
+
+```typescript
+const result = await mdg.ticker(
+  { instrument: 'BTC_USDT_Perp' },
+  {
+    timeout: 5000,
+    headers: {
+      'X-Custom-Header': 'value'
+    }
+  }
+)
+```
+
+## Accessing Axios Instance
+
+Both MDG and TDG clients expose their Axios instance for advanced use cases:
+
+```typescript
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.dev.gravitymarkets.io',
+  version: 'v1'
+})
+
+// Access the axios instance
+const axiosInstance = mdg.axios
+
+// Add custom interceptors
+axiosInstance.interceptors.request.use((config) => {
+  console.log('Request:', config.url)
+  return config
+})
+```
+
+## Next Steps
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="MDG API Reference" icon="book" href="/api/mdg/overview">
+    Explore all available Market Data Gateway methods
+  </Card>
+  <Card title="TDG API Reference" icon="book" href="/api/tdg/overview">
+    Explore all available Trading Data Gateway methods
+  </Card>
+  <Card title="WebSocket Streaming" icon="wifi" href="/api/websocket/overview">
+    Set up real-time data streaming
+  </Card>
+  <Card title="Authentication" icon="lock" href="/concepts/authentication">
+    Learn about authentication and API keys
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

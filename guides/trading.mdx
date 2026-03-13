@@ -1,0 +1,579 @@
+---
+title: Trading Guide
+description: Learn how to execute trades and manage positions using the TDG (Trading Data Gateway)
+---
+
+The Trading Data Gateway (TDG) provides access to trading operations, account management, and position tracking. This guide covers essential trading workflows on GRVT.
+
+## Initialization
+
+Create a TDG instance with your API credentials:
+
+```javascript
+import GRVT from '@grvt/client';
+
+const tdg = new GRVT.TDG({
+  host: 'https://trade.grvt.io',
+  version: 'v1'
+});
+
+// Configure authentication headers
+tdg.axios.interceptors.request.use(config => {
+  config.headers.Authorization = `Bearer ${YOUR_API_KEY}`;
+  return config;
+});
+```
+
+<Warning>
+TDG endpoints require authentication. Never expose your API keys in client-side code.
+</Warning>
+
+## Account Management
+
+### Get Account Summary
+
+Retrieve your sub-account summary:
+
+```javascript
+const summary = await tdg.subAccountSummary({
+  sub_account_id: 'your-sub-account-id'
+});
+
+console.log('Total Balance:', summary.result.total_balance);
+console.log('Available Balance:', summary.result.available_balance);
+console.log('Margin Usage:', summary.result.margin_usage);
+```
+
+### Get Positions
+
+Fetch all open positions:
+
+```javascript
+const positions = await tdg.positions({
+  sub_account_id: 'your-sub-account-id'
+});
+
+positions.result.forEach(position => {
+  console.log({
+    instrument: position.instrument,
+    size: position.size,
+    entry_price: position.entry_price,
+    mark_price: position.mark_price,
+    unrealized_pnl: position.unrealized_pnl
+  });
+});
+```
+
+### Get Account History
+
+Query historical account state:
+
+```javascript
+const history = await tdg.subAccountHistory({
+  sub_account_id: 'your-sub-account-id',
+  limit: 100
+});
+
+console.log(history.result);
+```
+
+## Order Management
+
+### Create an Order
+
+<Steps>
+  <Step title="Pre-Order Check">
+    Validate your order before submission:
+
+    ```javascript
+    const preCheck = await tdg.preOrderCheck({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP',
+      side: 'BUY',
+      size: '1.5',
+      limit_price: '45000'
+    });
+
+    if (preCheck.result.is_valid) {
+      console.log('Order is valid');
+    }
+    ```
+  </Step>
+  
+  <Step title="Submit Order">
+    Place your order:
+
+    ```javascript
+    const order = await tdg.createOrder({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP',
+      side: 'BUY',
+      size: '1.5',
+      limit_price: '45000',
+      time_in_force: 'GTC',
+      order_type: 'LIMIT'
+    });
+
+    console.log('Order ID:', order.result.order_id);
+    console.log('Status:', order.result.status);
+    ```
+  </Step>
+  
+  <Step title="Monitor Order">
+    Track order status:
+
+    ```javascript
+    const orderStatus = await tdg.order({
+      order_id: order.result.order_id,
+      sub_account_id: 'your-sub-account-id'
+    });
+
+    console.log('Filled:', orderStatus.result.filled_size);
+    console.log('Remaining:', orderStatus.result.remaining_size);
+    ```
+  </Step>
+</Steps>
+
+### Order Types
+
+<Tabs>
+  <Tab title="Limit Order">
+    Place a limit order at a specific price:
+
+    ```javascript
+    const limitOrder = await tdg.createOrder({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP',
+      side: 'BUY',
+      size: '1.0',
+      limit_price: '44000',
+      order_type: 'LIMIT',
+      time_in_force: 'GTC'
+    });
+    ```
+  </Tab>
+  
+  <Tab title="Market Order">
+    Execute immediately at market price:
+
+    ```javascript
+    const marketOrder = await tdg.createOrder({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP',
+      side: 'SELL',
+      size: '1.0',
+      order_type: 'MARKET'
+    });
+    ```
+  </Tab>
+  
+  <Tab title="Stop Loss">
+    Set a stop loss order:
+
+    ```javascript
+    const stopLoss = await tdg.createOrder({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP',
+      side: 'SELL',
+      size: '1.0',
+      trigger_price: '43000',
+      order_type: 'STOP_LIMIT',
+      limit_price: '42900',
+      time_in_force: 'GTC'
+    });
+    ```
+  </Tab>
+  
+  <Tab title="Take Profit">
+    Set a take profit order:
+
+    ```javascript
+    const takeProfit = await tdg.createOrder({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP',
+      side: 'SELL',
+      size: '1.0',
+      trigger_price: '48000',
+      order_type: 'TAKE_PROFIT_LIMIT',
+      limit_price: '48100',
+      time_in_force: 'GTC'
+    });
+    ```
+  </Tab>
+</Tabs>
+
+### Bulk Orders
+
+Create multiple orders in a single request:
+
+```javascript
+const bulkOrders = await tdg.createBulkOrders({
+  sub_account_id: 'your-sub-account-id',
+  orders: [
+    {
+      instrument: 'BTC-PERP',
+      side: 'BUY',
+      size: '1.0',
+      limit_price: '44000',
+      order_type: 'LIMIT'
+    },
+    {
+      instrument: 'ETH-PERP',
+      side: 'BUY',
+      size: '10.0',
+      limit_price: '2800',
+      order_type: 'LIMIT'
+    }
+  ]
+});
+
+console.log('Orders created:', bulkOrders.result.length);
+```
+
+### Query Orders
+
+<Tabs>
+  <Tab title="Open Orders">
+    Get all open orders:
+
+    ```javascript
+    const openOrders = await tdg.openOrders({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP' // optional filter
+    });
+
+    console.log('Open orders:', openOrders.result.length);
+    ```
+  </Tab>
+  
+  <Tab title="Order History">
+    Query historical orders:
+
+    ```javascript
+    const orderHistory = await tdg.orderHistory({
+      sub_account_id: 'your-sub-account-id',
+      limit: 100
+    });
+
+    orderHistory.result.forEach(order => {
+      console.log({
+        order_id: order.order_id,
+        instrument: order.instrument,
+        status: order.status,
+        filled: order.filled_size
+      });
+    });
+    ```
+  </Tab>
+</Tabs>
+
+### Cancel Orders
+
+<Tabs>
+  <Tab title="Cancel Single Order">
+    Cancel a specific order:
+
+    ```javascript
+    const cancelResult = await tdg.cancelOrder({
+      order_id: 'order-id',
+      sub_account_id: 'your-sub-account-id'
+    });
+
+    console.log('Cancelled:', cancelResult.result);
+    ```
+  </Tab>
+  
+  <Tab title="Cancel All Orders">
+    Cancel all orders for an instrument:
+
+    ```javascript
+    const cancelAll = await tdg.cancelAllOrders({
+      sub_account_id: 'your-sub-account-id',
+      instrument: 'BTC-PERP' // optional: cancel all if omitted
+    });
+
+    console.log('Cancelled:', cancelAll.result.cancelled_count);
+    ```
+  </Tab>
+</Tabs>
+
+### Replace Orders
+
+Update TP/SL orders for a position:
+
+```javascript
+const replaced = await tdg.replaceOrders({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP',
+  take_profit_price: '48000',
+  stop_loss_price: '43000'
+});
+
+console.log('Orders replaced:', replaced.result);
+```
+
+## Fill History
+
+Query your trade fills:
+
+```javascript
+const fills = await tdg.fillHistory({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP',
+  limit: 100
+});
+
+fills.result.forEach(fill => {
+  console.log({
+    order_id: fill.order_id,
+    price: fill.price,
+    size: fill.size,
+    fee: fill.fee,
+    timestamp: fill.event_time
+  });
+});
+```
+
+## Leverage Management
+
+### Get All Initial Leverage
+
+Query leverage settings for all instruments:
+
+```javascript
+const leverage = await tdg.getAllInitialLeverage({
+  sub_account_id: 'your-sub-account-id'
+});
+
+console.log(leverage.result);
+```
+
+### Set Initial Leverage
+
+Update leverage for a specific instrument:
+
+```javascript
+const setLeverage = await tdg.setInitialLeverage({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP',
+  initial_leverage: '10'
+});
+
+console.log('Leverage set to:', setLeverage.result.initial_leverage);
+```
+
+## Isolated Margin
+
+### Set Position Config
+
+Configure margin mode for a position:
+
+```javascript
+const config = await tdg.setPositionConfig({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP',
+  margin_mode: 'ISOLATED'
+});
+
+console.log('Margin mode set:', config.result);
+```
+
+### Add Position Margin
+
+Add margin to an isolated position:
+
+```javascript
+const addMargin = await tdg.addPositionMargin({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP',
+  amount: '1000'
+});
+
+console.log('Margin added:', addMargin.result);
+```
+
+### Get Margin Limits
+
+Query margin limits for a position:
+
+```javascript
+const limits = await tdg.getPositionMarginLimits({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP'
+});
+
+console.log('Min margin:', limits.result.min_margin);
+console.log('Max margin:', limits.result.max_margin);
+```
+
+## Transfers
+
+### Transfer Between Sub-Accounts
+
+```javascript
+const transfer = await tdg.transfer({
+  from_account_id: 'account-1',
+  from_sub_account_id: 'sub-1',
+  to_account_id: 'account-1',
+  to_sub_account_id: 'sub-2',
+  currency: 'USDC',
+  amount: '1000'
+});
+
+console.log('Transfer ID:', transfer.result.transfer_id);
+```
+
+### Transfer History
+
+Query transfer history:
+
+```javascript
+const transferHistory = await tdg.transferHistory({
+  sub_account_id: 'your-sub-account-id',
+  limit: 100
+});
+
+console.log(transferHistory.result);
+```
+
+## Withdrawals
+
+### Initiate Withdrawal
+
+```javascript
+const withdrawal = await tdg.withdrawal({
+  from_account_id: 'your-account-id',
+  currency: 'USDC',
+  amount: '1000',
+  to_address: '0x...'
+});
+
+console.log('Withdrawal initiated:', withdrawal);
+```
+
+### Withdrawal History
+
+Query withdrawal history:
+
+```javascript
+const withdrawalHistory = await tdg.withdrawalHistory({
+  sub_account_id: 'your-sub-account-id',
+  limit: 100
+});
+
+withdrawalHistory.result.forEach(w => {
+  console.log({
+    id: w.withdrawal_id,
+    amount: w.amount,
+    status: w.status,
+    timestamp: w.event_time
+  });
+});
+```
+
+## Funding Payments
+
+Query funding payment history:
+
+```javascript
+const fundingHistory = await tdg.fundingPaymentHistory({
+  sub_account_id: 'your-sub-account-id',
+  instrument: 'BTC-PERP',
+  limit: 100
+});
+
+fundingHistory.result.forEach(payment => {
+  console.log({
+    instrument: payment.instrument,
+    payment: payment.payment,
+    rate: payment.funding_rate,
+    timestamp: payment.event_time
+  });
+});
+```
+
+## Performance Metrics
+
+### Trading Performance
+
+Get trading performance metrics:
+
+```javascript
+const performance = await tdg.tradingPerformance({
+  sub_account_id: 'your-sub-account-id',
+  start_time: '1609459200000000',
+  end_time: '1612137600000000'
+});
+
+console.log('Total PnL:', performance.result.total_pnl);
+console.log('Win Rate:', performance.result.win_rate);
+console.log('Sharpe Ratio:', performance.result.sharpe_ratio);
+```
+
+### Trading Performance Trend
+
+Get performance trend over time:
+
+```javascript
+const trend = await tdg.tradingPerformanceTrend({
+  sub_account_id: 'your-sub-account-id',
+  interval: '1D'
+});
+
+console.log(trend.result);
+```
+
+## Error Handling
+
+Handle errors gracefully:
+
+```javascript
+try {
+  const order = await tdg.createOrder({
+    sub_account_id: 'your-sub-account-id',
+    instrument: 'BTC-PERP',
+    side: 'BUY',
+    size: '1000000' // Invalid size
+  });
+} catch (error) {
+  if (error.code === 'INSUFFICIENT_BALANCE') {
+    console.error('Not enough balance');
+  } else if (error.code === 'INVALID_SIZE') {
+    console.error('Order size is invalid');
+  } else {
+    console.error('Error:', error.message);
+  }
+}
+```
+
+## Builder APIs
+
+Authorize and manage builder integrations:
+
+```javascript
+// Authorize a builder
+const authorize = await tdg.authorizeBuilder({
+  builder_address: '0x...',
+  permissions: ['TRADING', 'WITHDRAWAL']
+});
+
+// Get authorized builders
+const builders = await tdg.getAuthorizedBuilders();
+
+// Get builder fill history
+const builderFills = await tdg.builderFillHistory({
+  builder_address: '0x...',
+  limit: 100
+});
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Market Data Guide" icon="chart-candlestick" href="/guides/market-data">
+    Fetch real-time market data and historical prices
+  </Card>
+  <Card title="WebSocket Guide" icon="signal-stream" href="/guides/websockets">
+    Stream real-time order and position updates
+  </Card>
+</CardGroup>

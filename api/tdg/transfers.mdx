@@ -1,0 +1,371 @@
+---
+title: "Transfers"
+description: "Methods for deposits, withdrawals, and internal transfers"
+---
+
+The TDG class provides methods for managing deposits, withdrawals, and transfers between accounts.
+
+## transfer
+
+Transfer funds between accounts or sub-accounts.
+
+**Reference:** [GRVT API - Transfer](https://api-docs.grvt.io/trading_api/#transfer)
+
+```typescript
+const result = await tdg.transfer(payload, config?);
+```
+
+<ParamField path="payload" type="IApiTransferRequest" required>
+  The transfer request
+  
+  <Expandable title="properties">
+    <ParamField path="fromAccount" type="string" required>
+      The source account/sub-account ID
+    </ParamField>
+    
+    <ParamField path="toAccount" type="string" required>
+      The destination account/sub-account ID
+    </ParamField>
+    
+    <ParamField path="currency" type="string" required>
+      The currency to transfer (e.g., 'USDT', 'BTC')
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      The amount to transfer in currency units
+    </ParamField>
+    
+    <ParamField path="transferType" type="ETransferType" required>
+      The type of transfer (MAIN_TO_SUB, SUB_TO_MAIN, SUB_TO_SUB)
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiTransferResponse">
+  Transfer confirmation with transaction details
+</ResponseField>
+
+### Example
+
+```typescript
+// Transfer from main account to sub-account
+const result = await tdg.transfer({
+  fromAccount: '0x123...', // Main account
+  toAccount: '0x456...',   // Sub-account
+  currency: 'USDT',
+  amount: '1000',
+  transferType: 'MAIN_TO_SUB',
+  signature: {
+    // ... signature details
+  }
+});
+
+// Transfer between sub-accounts
+const result = await tdg.transfer({
+  fromAccount: '0x456...', // Sub-account 1
+  toAccount: '0x789...',   // Sub-account 2
+  currency: 'BTC',
+  amount: '0.5',
+  transferType: 'SUB_TO_SUB',
+  signature: {
+    // ... signature details
+  }
+});
+```
+
+---
+
+## transferHistory
+
+Get transfer history with pagination support.
+
+**Reference:** [GRVT API - Transfer History](https://api-docs.grvt.io/trading_api/#transfer-history)
+
+```typescript
+const history = await tdg.transferHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiTransferHistoryRequest" required>
+  The transfer history request
+  
+  <Expandable title="properties">
+    <ParamField path="accountId" type="string">
+      Filter by account ID (main or sub-account)
+    </ParamField>
+    
+    <ParamField path="currency" type="string">
+      Filter by currency
+    </ParamField>
+    
+    <ParamField path="transferType" type="ETransferType[]">
+      Filter by transfer types
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiTransferHistoryResponse">
+  Transfer history with pagination cursor
+</ResponseField>
+
+### Example
+
+```typescript
+// Get all transfers
+const history = await tdg.transferHistory({
+  accountId: '0x123...'
+});
+
+// Get USDT transfers only
+const usdtTransfers = await tdg.transferHistory({
+  accountId: '0x123...',
+  currency: 'USDT'
+});
+```
+
+---
+
+## withdrawal
+
+Initiate a withdrawal to an external wallet.
+
+**Reference:** [GRVT API - Withdrawal](https://api-docs.grvt.io/trading_api/#withdrawal)
+
+```typescript
+const result = await tdg.withdrawal(payload, config?);
+```
+
+<ParamField path="payload" type="IApiWithdrawalRequest" required>
+  The withdrawal request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID initiating the withdrawal
+    </ParamField>
+    
+    <ParamField path="currency" type="string" required>
+      The currency to withdraw
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      The amount to withdraw in currency units
+    </ParamField>
+    
+    <ParamField path="toAddress" type="string" required>
+      The destination wallet address
+    </ParamField>
+    
+    <ParamField path="network" type="string" required>
+      The blockchain network (e.g., 'ETH', 'ARBITRUM', 'BASE')
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment that the withdrawal request has been received
+</ResponseField>
+
+### Example
+
+```typescript
+const result = await tdg.withdrawal({
+  mainAccountId: '0x123...',
+  currency: 'USDT',
+  amount: '1000',
+  toAddress: '0xabc...',
+  network: 'ARBITRUM',
+  signature: {
+    // ... signature details
+  }
+});
+
+console.log('Withdrawal submitted:', result.result.ack);
+```
+
+---
+
+## withdrawalHistory
+
+Get withdrawal history with pagination support.
+
+**Reference:** [GRVT API - Withdrawal History](https://api-docs.grvt.io/trading_api/#withdrawal-history)
+
+```typescript
+const history = await tdg.withdrawalHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiWithdrawalHistoryRequest" required>
+  The withdrawal history request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID to query
+    </ParamField>
+    
+    <ParamField path="currency" type="string">
+      Filter by currency
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiWithdrawalHistoryResponse">
+  Withdrawal history with status and transaction details
+</ResponseField>
+
+### Example
+
+```typescript
+const history = await tdg.withdrawalHistory({
+  mainAccountId: '0x123...'
+});
+
+history.result.forEach(withdrawal => {
+  console.log(`${withdrawal.currency}: ${withdrawal.amount} - ${withdrawal.status}`);
+});
+```
+
+---
+
+## depositHistory
+
+Get deposit history with pagination support.
+
+**Reference:** [GRVT API - Deposit History](https://api-docs.grvt.io/trading_api/#deposit-history)
+
+```typescript
+const history = await tdg.depositHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiDepositHistoryRequest" required>
+  The deposit history request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID to query
+    </ParamField>
+    
+    <ParamField path="currency" type="string">
+      Filter by currency
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiDepositHistoryResponse">
+  Deposit history with transaction details
+</ResponseField>
+
+### Example
+
+```typescript
+const history = await tdg.depositHistory({
+  mainAccountId: '0x123...'
+});
+
+history.result.forEach(deposit => {
+  console.log(`${deposit.currency}: ${deposit.amount} - ${deposit.status}`);
+});
+```
+
+---
+
+## preDepositCheck
+
+Validate a deposit before initiating it.
+
+**Reference:** [GRVT API - Pre Deposit Check](https://api-docs.grvt.io/trading_api/#predepositcheck)
+
+```typescript
+const checkResult = await tdg.preDepositCheck(payload, config?);
+```
+
+<ParamField path="payload" type="IApiPreDepositCheckRequest" required>
+  The pre-deposit check request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID
+    </ParamField>
+    
+    <ParamField path="currency" type="string" required>
+      The currency to deposit
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      The amount to deposit
+    </ParamField>
+    
+    <ParamField path="network" type="string" required>
+      The blockchain network
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiPreDepositCheckResponse">
+  Validation results including any warnings or errors
+</ResponseField>
+
+---
+
+## Related Resources
+
+- [Account Operations](/api/tdg/account)
+- [GRVT Trading API Documentation](https://api-docs.grvt.io/trading_api/)

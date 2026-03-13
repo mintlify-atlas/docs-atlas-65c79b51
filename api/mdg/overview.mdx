@@ -1,0 +1,109 @@
+---
+title: MDG Class Overview
+description: Market Data Gateway (MDG) class initialization and configuration
+---
+
+## Overview
+
+The **MDG** (Market Data Gateway) class provides access to public market data from GRVT's trading platform. It handles instrument information, market data feeds, orderbook data, and vault-related market information.
+
+All MDG methods are **public** and do not require authentication.
+
+## Constructor
+
+### MDG(config: IConfig)
+
+Creates a new MDG instance with the specified configuration.
+
+<ParamField path="config" type="IConfig" required>
+  Configuration object for the MDG client
+  
+  <Expandable title="properties">
+    <ParamField path="host" type="string" required>
+      The base URL of the GRVT API server
+      
+      **Example:**
+      - Production: `https://market-data.grvt.io`
+      - Development: `https://market-data.dev.gravitymarkets.io`
+    </ParamField>
+    
+    <ParamField path="version" type="string" default="v1">
+      API version to use (defaults to `'v1'`)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="MDG" type="MDG">
+  Returns a new MDG instance
+</ResponseField>
+
+## Example
+
+```typescript
+import GRVT from '@grvt/client'
+
+// Initialize MDG client
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.dev.gravitymarkets.io',
+  version: 'v1'
+})
+
+// Access the axios instance (optional)
+const axiosInstance = mdg.axios
+```
+
+## Properties
+
+### axios
+
+Provides direct access to the underlying Axios instance for advanced use cases.
+
+```typescript
+const axiosInstance = mdg.axios
+```
+
+<ResponseField name="axios" type="AxiosInstance">
+  The configured Axios instance used for HTTP requests
+</ResponseField>
+
+## Method Categories
+
+The MDG class organizes its methods into several categories:
+
+<CardGroup cols={2}>
+  <Card title="Instruments" icon="chart-line" href="/api/mdg/instruments">
+    Query instrument information and metadata
+  </Card>
+  
+  <Card title="Market Data" icon="signal" href="/api/mdg/market-data">
+    Access tickers, orderbooks, trades, and candlesticks
+  </Card>
+  
+  <Card title="Vault Data" icon="vault" href="/api/mdg/vault">
+    Retrieve vault performance and risk metrics
+  </Card>
+</CardGroup>
+
+## Error Handling
+
+All MDG methods use a common error handling mechanism via `Utils.coverApiError`. Errors are thrown as exceptions and should be caught using try/catch blocks.
+
+```typescript
+try {
+  const instrument = await mdg.instrument({ instrument: 'BTC_USDT_Perp' })
+  console.log(instrument)
+} catch (error) {
+  console.error('API Error:', error)
+}
+```
+
+## Rate Limits
+
+MDG endpoints are subject to rate limits. Refer to the [official GRVT API documentation](https://api-docs.grvt.io) for current rate limit policies.
+
+## Related Resources
+
+- [Market Data API Documentation](https://api-docs.grvt.io/market_data_api/)
+- [Instruments Reference](/api/mdg/instruments)
+- [Market Data Methods](/api/mdg/market-data)
+- [Vault Methods](/api/mdg/vault)

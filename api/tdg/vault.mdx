@@ -1,0 +1,541 @@
+---
+title: "Vault Operations"
+description: "Methods for vault investments, redemptions, and management"
+---
+
+The TDG class provides methods for interacting with GRVT vaults, including investments, redemptions, and querying vault performance.
+
+## Standard Vault Operations
+
+### vaultInvest
+
+Invest funds into a vault.
+
+```typescript
+const result = await tdg.vaultInvest(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultInvestRequest" required>
+  The vault investment request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID investing in the vault
+    </ParamField>
+    
+    <ParamField path="vaultId" type="string" required>
+      The vault ID to invest in
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      The amount to invest in vault currency units
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment that the investment request has been received
+</ResponseField>
+
+### Example
+
+```typescript
+const result = await tdg.vaultInvest({
+  mainAccountId: '0x123...',
+  vaultId: 'vault_abc',
+  amount: '10000',
+  signature: {
+    // ... signature details
+  }
+});
+
+console.log('Investment submitted:', result.result.ack);
+```
+
+---
+
+### vaultRedeem
+
+Redeem (withdraw) funds from a vault.
+
+```typescript
+const result = await tdg.vaultRedeem(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultRedeemRequest" required>
+  The vault redemption request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID redeeming from the vault
+    </ParamField>
+    
+    <ParamField path="vaultId" type="string" required>
+      The vault ID to redeem from
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      The amount of vault tokens to redeem
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment that the redemption request has been received
+</ResponseField>
+
+### Example
+
+```typescript
+const result = await tdg.vaultRedeem({
+  mainAccountId: '0x123...',
+  vaultId: 'vault_abc',
+  amount: '100', // Vault token amount
+  signature: {
+    // ... signature details
+  }
+});
+```
+
+---
+
+### vaultRedeemCancel
+
+Cancel a pending vault redemption request.
+
+```typescript
+const result = await tdg.vaultRedeemCancel(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultRedeemCancelRequest" required>
+  The redemption cancellation request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID
+    </ParamField>
+    
+    <ParamField path="vaultId" type="string" required>
+      The vault ID
+    </ParamField>
+    
+    <ParamField path="redemptionId" type="string" required>
+      The redemption request ID to cancel
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the cancellation
+</ResponseField>
+
+---
+
+### vaultInvestorSummary
+
+Get investment summary for an investor in a vault.
+
+```typescript
+const summary = await tdg.vaultInvestorSummary(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultInvestorSummaryRequest" required>
+  The investor summary request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The investor's main account ID
+    </ParamField>
+    
+    <ParamField path="vaultId" type="string" required>
+      The vault ID to query
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiVaultInvestorSummaryResponse">
+  Investor summary including balance, unrealized PnL, and vault tokens owned
+</ResponseField>
+
+### Example
+
+```typescript
+const summary = await tdg.vaultInvestorSummary({
+  mainAccountId: '0x123...',
+  vaultId: 'vault_abc'
+});
+
+console.log('Vault Tokens:', summary.result.vaultTokens);
+console.log('Investment Value:', summary.result.investmentValue);
+console.log('Unrealized PnL:', summary.result.unrealizedPnl);
+```
+
+---
+
+### vaultViewRedemptionQueue
+
+View pending redemption requests in the queue.
+
+```typescript
+const queue = await tdg.vaultViewRedemptionQueue(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultViewRedemptionQueueRequest" required>
+  The redemption queue request
+  
+  <Expandable title="properties">
+    <ParamField path="vaultId" type="string" required>
+      The vault ID to query
+    </ParamField>
+    
+    <ParamField path="mainAccountId" type="string">
+      Filter by specific investor (optional)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiVaultViewRedemptionQueueResponse">
+  List of pending redemption requests
+</ResponseField>
+
+---
+
+### vaultInvestorHistory
+
+Get investment history for an investor.
+
+```typescript
+const history = await tdg.vaultInvestorHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryVaultInvestorHistoryRequest" required>
+  The investor history request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The investor's main account ID
+    </ParamField>
+    
+    <ParamField path="vaultId" type="string">
+      Filter by specific vault
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryVaultInvestorHistoryResponse">
+  Investment history with pagination
+</ResponseField>
+
+---
+
+### vaultManagerInvestorHistory
+
+Get investor history for a vault manager (view all investors).
+
+```typescript
+const history = await tdg.vaultManagerInvestorHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryVaultManagerInvestorHistoryRequest" required>
+  The manager history request
+  
+  <Expandable title="properties">
+    <ParamField path="vaultId" type="string" required>
+      The vault ID to query
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryVaultManagerInvestorHistoryResponse">
+  All investor activities for the vault
+</ResponseField>
+
+---
+
+### vaultBurnTokens
+
+Burn vault tokens (manager operation).
+
+```typescript
+const result = await tdg.vaultBurnTokens(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultBurnTokensRequest" required>
+  The burn tokens request
+  
+  <Expandable title="properties">
+    <ParamField path="vaultId" type="string" required>
+      The vault ID
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      The amount of vault tokens to burn
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the burn operation
+</ResponseField>
+
+---
+
+## Cross-Exchange Vault (CEV) Operations
+
+Methods for managing cross-exchange vault operations.
+
+### cevInvest
+
+Invest in a cross-exchange vault.
+
+```typescript
+const result = await tdg.cevInvest(payload, config?);
+```
+
+<ParamField path="payload" type="IApiVaultInvestRequest" required>
+  The CEV investment request (same structure as vaultInvest)
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the investment
+</ResponseField>
+
+---
+
+### cevInvestCancel
+
+Cancel a pending cross-exchange vault investment.
+
+```typescript
+const result = await tdg.cevInvestCancel(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultInvestCancelRequest" required>
+  The investment cancellation request
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the cancellation
+</ResponseField>
+
+---
+
+### cevViewInvestmentQueue
+
+View pending investment requests in the CEV queue.
+
+```typescript
+const queue = await tdg.cevViewInvestmentQueue(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultViewInvestmentQueueRequest" required>
+  The investment queue request
+</ParamField>
+
+<ResponseField name="result" type="IApiCrossExchVaultViewInvestmentQueueResponse">
+  List of pending investment requests
+</ResponseField>
+
+---
+
+### cevViewPendingInvestment
+
+View pending investment for a specific investor.
+
+```typescript
+const pending = await tdg.cevViewPendingInvestment(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultViewPendingInvestmentRequest" required>
+  The pending investment request
+</ParamField>
+
+<ResponseField name="result" type="IApiCrossExchVaultViewPendingInvestmentResponse">
+  Pending investment details
+</ResponseField>
+
+---
+
+### cevGetInvestorAllocationStats
+
+Get investor allocation statistics for a cross-exchange vault.
+
+```typescript
+const stats = await tdg.cevGetInvestorAllocationStats({}, config?);
+```
+
+<ParamField path="payload" type="object">
+  Empty object (optional parameters may be added in the future)
+</ParamField>
+
+<ResponseField name="result" type="IApiCrossExchVaultGetInvestorAllocationStatsResponse">
+  Investor allocation statistics
+</ResponseField>
+
+---
+
+### cevAttestEquity
+
+Attest equity for cross-exchange vault operations.
+
+```typescript
+const result = await tdg.cevAttestEquity(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultAttestEquityRequest" required>
+  The attest equity request
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the attestation
+</ResponseField>
+
+---
+
+### cevTriggerRedemption
+
+Trigger a redemption process for a cross-exchange vault.
+
+```typescript
+const result = await tdg.cevTriggerRedemption(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultTriggerRedemptionRequest" required>
+  The trigger redemption request
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the redemption trigger
+</ResponseField>
+
+---
+
+### cevPreInternalTransferCheck
+
+Validate an internal transfer before execution.
+
+```typescript
+const checkResult = await tdg.cevPreInternalTransferCheck(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultPreInternalTransferCheckRequest" required>
+  The pre-transfer check request
+</ParamField>
+
+<ResponseField name="result" type="IApiCrossExchVaultPreInternalTransferCheckResponse">
+  Validation results
+</ResponseField>
+
+---
+
+### cevPreWithdrawCheck
+
+Validate a withdrawal before execution.
+
+```typescript
+const checkResult = await tdg.cevPreWithdrawCheck(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultPreWithdrawCheckRequest" required>
+  The pre-withdrawal check request
+</ParamField>
+
+<ResponseField name="result" type="IApiCrossExchVaultPreWithdrawCheckResponse">
+  Validation results
+</ResponseField>
+
+---
+
+### cevLock
+
+Lock funds in a cross-exchange vault.
+
+```typescript
+const result = await tdg.cevLock(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultLockRequest" required>
+  The lock request
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the lock operation
+</ResponseField>
+
+---
+
+### cevUnlock
+
+Unlock funds in a cross-exchange vault.
+
+```typescript
+const result = await tdg.cevUnlock(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCrossExchVaultUnlockRequest" required>
+  The unlock request
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the unlock operation
+</ResponseField>
+
+---
+
+## Related Resources
+
+- [Account Operations](/api/tdg/account)
+- [Transfers](/api/tdg/transfers)
+- [GRVT Trading API Documentation](https://api-docs.grvt.io/trading_api/)

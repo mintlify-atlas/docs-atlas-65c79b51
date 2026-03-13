@@ -1,0 +1,258 @@
+---
+title: Configuration
+description: Configure the GRVT JavaScript Client for your application
+---
+
+The GRVT JavaScript Client is configured through the `IConfig` interface, which provides options for connecting to the GRVT API endpoints.
+
+## Configuration Interface
+
+The client accepts a configuration object when instantiating either `MDG` (Market Data Gateway) or `TDG` (Trading Data Gateway):
+
+```typescript
+export interface IConfig {
+  host: string
+  version?: `v${number}`
+}
+```
+
+### Configuration Properties
+
+<ParamField path="host" type="string" required>
+  The base URL of the GRVT API endpoint. The SDK automatically removes trailing slashes.
+  
+  **Examples**:
+  - `https://market-data.grvt.io`
+  - `https://trade.grvt.io`
+  - `https://market-data.dev.gravitymarkets.io`
+</ParamField>
+
+<ParamField path="version" type="string" default="v1">
+  The API version to use. Must follow the format `v{number}` (e.g., `v1`, `v2`).
+  
+  If not specified, defaults to `v1`.
+</ParamField>
+
+## Configuration Validation
+
+The SDK validates your configuration using the `validConfig` function:
+
+```typescript
+const validConfig = (config: IConfig) => {
+  if (!config?.host) {
+    throw new Error('API requires a host')
+  }
+
+  // Remove trailing slash if present
+  config.host = config.host.endsWith('/')
+    ? config.host.slice(0, -1)
+    : config.host
+
+  return {
+    ...config,
+    version: config.version ?? 'v1'
+  }
+}
+```
+
+<Warning>
+The `host` field is required. The SDK will throw an error if you attempt to initialize without providing a host.
+</Warning>
+
+## Market Data Gateway (MDG)
+
+Configuration for accessing public market data endpoints:
+
+```typescript
+import GRVT from '@grvt/client';
+
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.grvt.io',
+  version: 'v1'
+});
+
+// Access market data
+const ticker = await mdg.ticker({
+  instrument: 'BTC-PERPETUAL'
+});
+```
+
+### URL Construction
+
+The MDG class constructs two internal URLs:
+
+```typescript
+// Full endpoint (for detailed responses)
+this._fullUrl = `${config.host}/full/${config.version}`
+
+// Lite endpoint (for optimized responses)
+this._liteUrl = `${config.host}/lite/${config.version}`
+```
+
+Most methods use the `lite` endpoint for better performance.
+
+## Trading Data Gateway (TDG)
+
+Configuration for accessing authenticated trading endpoints:
+
+```typescript
+import GRVT from '@grvt/client';
+
+const tdg = new GRVT.TDG({
+  host: 'https://trade.grvt.io',
+  version: 'v1'
+});
+
+// Access trading endpoints (requires authentication)
+const order = await tdg.createOrder({
+  sub_account_id: 'your-account-id',
+  instrument: 'BTC-PERPETUAL',
+  // ... other order parameters
+});
+```
+
+### URL Construction
+
+The TDG class uses the same URL construction pattern:
+
+```typescript
+// Full endpoint
+this._fullUrl = `${config.host}/full/${config.version}`
+
+// Lite endpoint (default for most operations)
+this._liteUrl = `${config.host}/lite/${config.version}`
+```
+
+## Environment-Specific Configuration
+
+### Development
+
+```typescript
+const config = {
+  host: 'https://market-data.dev.gravitymarkets.io',
+  version: 'v1'
+};
+
+const mdg = new GRVT.MDG(config);
+const tdg = new GRVT.TDG(config);
+```
+
+### Production
+
+```typescript
+const config = {
+  host: 'https://market-data.grvt.io',
+  version: 'v1'
+};
+
+const mdg = new GRVT.MDG(config);
+const tdg = new GRVT.TDG(config);
+```
+
+### Using Environment Variables
+
+```typescript
+const config = {
+  host: process.env.GRVT_API_HOST || 'https://market-data.grvt.io',
+  version: (process.env.GRVT_API_VERSION as `v${number}`) || 'v1'
+};
+
+const mdg = new GRVT.MDG(config);
+```
+
+<Info>
+Using environment variables allows you to switch between development and production environments without changing your code.
+</Info>
+
+## Multiple Client Instances
+
+You can create multiple instances with different configurations:
+
+```typescript
+// Market data client
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.grvt.io',
+  version: 'v1'
+});
+
+// Trading client
+const tdg = new GRVT.TDG({
+  host: 'https://trade.grvt.io',
+  version: 'v1'
+});
+
+// Development market data client
+const devMdg = new GRVT.MDG({
+  host: 'https://market-data.dev.gravitymarkets.io',
+  version: 'v2'
+});
+```
+
+## Configuration Examples
+
+### Basic Configuration
+
+```typescript
+import GRVT from '@grvt/client';
+
+const client = new GRVT.MDG({
+  host: 'https://market-data.grvt.io'
+});
+// version defaults to 'v1'
+```
+
+### Custom Version
+
+```typescript
+const client = new GRVT.MDG({
+  host: 'https://market-data.grvt.io',
+  version: 'v2'
+});
+```
+
+### With Trailing Slash
+
+```typescript
+// Trailing slash is automatically removed
+const client = new GRVT.MDG({
+  host: 'https://market-data.grvt.io/' // becomes 'https://market-data.grvt.io'
+});
+```
+
+## Configuration Best Practices
+
+<Note>
+- **Use Environment Variables**: Store API hosts and versions in environment variables
+- **Validate Early**: Initialize clients at application startup to catch configuration errors early
+- **Single Instance**: Create one instance per environment and reuse it throughout your application
+- **Type Safety**: Use TypeScript to ensure type-safe configuration
+</Note>
+
+## Error Handling
+
+Configuration errors are thrown during initialization:
+
+```typescript
+try {
+  const client = new GRVT.MDG({
+    host: '' // Invalid: empty host
+  });
+} catch (error) {
+  console.error(error.message); // "API requires a host"
+}
+```
+
+<Warning>
+Always provide a valid `host` URL. The SDK will throw an error immediately if the host is missing or empty.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/concepts/authentication">
+    Learn how authentication works
+  </Card>
+  <Card title="Error Handling" icon="circle-exclamation" href="/concepts/error-handling">
+    Handle configuration and API errors
+  </Card>
+</CardGroup>

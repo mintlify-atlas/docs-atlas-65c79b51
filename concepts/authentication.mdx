@@ -1,0 +1,147 @@
+---
+title: Authentication
+description: Learn how to authenticate with the GRVT API
+---
+
+The GRVT JavaScript Client handles authentication through credential-based requests for Trading Data Gateway (TDG) endpoints. Different endpoints have different authentication requirements.
+
+## Authentication Methods
+
+### Cookie-Based Authentication (TDG)
+
+The Trading Data Gateway (TDG) requires authentication via session cookies. The client is configured to send credentials with requests by default.
+
+```typescript
+import GRVT from '@grvt/client';
+
+const tdg = new GRVT.TDG({
+  host: 'https://trade.grvt.io',
+  version: 'v1'
+});
+
+// The axios instance is configured with withCredentials: true
+// This ensures cookies are sent with each request
+await tdg.positions({ sub_account_id: 'your-sub-account-id' });
+```
+
+### Public Endpoints (MDG)
+
+The Market Data Gateway (MDG) provides public endpoints that do not require authentication. These endpoints explicitly disable credential requirements:
+
+```typescript
+import GRVT from '@grvt/client';
+
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.grvt.io',
+  version: 'v1'
+});
+
+// Public market data endpoints - no authentication needed
+const instruments = await mdg.instruments({
+  kind: 'PERPETUAL'
+});
+```
+
+## Axios Instance Configuration
+
+The SDK creates an axios instance with specific authentication settings:
+
+```typescript
+import axios from 'axios';
+
+const instance = axios.create({
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' }
+});
+```
+
+### Key Configuration Points
+
+- **`withCredentials: true`**: Enables sending of cookies and HTTP authentication headers
+- **Content-Type**: Set to `application/json` for all requests
+- **Interceptors**: Automatically handles API error messages
+
+<Info>
+The `withCredentials` setting is automatically disabled for public MDG endpoints by passing `{ withCredentials: false }` in the request config.
+</Info>
+
+## Custom Request Configuration
+
+You can override the default authentication behavior by passing axios request configuration:
+
+```typescript
+import type { AxiosRequestConfig } from 'axios';
+
+// Custom configuration for a specific request
+const config: AxiosRequestConfig = {
+  timeout: 5000,
+  headers: {
+    'X-Custom-Header': 'value'
+  }
+};
+
+const result = await tdg.createOrder(orderPayload, config);
+```
+
+## Accessing the Axios Instance
+
+Both `MDG` and `TDG` classes expose their axios instance for advanced use cases:
+
+```typescript
+const mdg = new GRVT.MDG({ host: 'https://market-data.grvt.io' });
+const tdg = new GRVT.TDG({ host: 'https://trade.grvt.io' });
+
+// Access the underlying axios instance
+const mdgAxios = mdg.axios;
+const tdgAxios = tdg.axios;
+
+// Use for custom requests or interceptors
+mdgAxios.interceptors.request.use((config) => {
+  console.log('Request:', config.url);
+  return config;
+});
+```
+
+<Warning>
+Manually modifying the axios instance's interceptors or default configuration may affect the behavior of all SDK methods.
+</Warning>
+
+## Session Management
+
+For TDG endpoints, you'll need to manage your session cookies:
+
+1. **Initial Authentication**: Authenticate through your application's login flow
+2. **Session Cookies**: The browser/environment automatically stores session cookies
+3. **Automatic Inclusion**: The SDK sends cookies with each TDG request
+4. **Session Expiry**: Handle 401 responses by re-authenticating
+
+```typescript
+try {
+  const positions = await tdg.positions({ sub_account_id: accountId });
+} catch (error) {
+  if (error.response?.status === 401) {
+    // Session expired - redirect to login or refresh token
+    console.error('Authentication required');
+  }
+}
+```
+
+## Best Practices
+
+<Note>
+- **Environment Variables**: Store API hosts in environment variables
+- **Session Handling**: Implement proper session expiry detection
+- **Error Handling**: Always handle authentication errors gracefully
+- **Cookie Security**: Use HTTPS in production to protect session cookies
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/concepts/configuration">
+    Learn about all available configuration options
+  </Card>
+  <Card title="Error Handling" icon="circle-exclamation" href="/concepts/error-handling">
+    Understand how to handle API errors
+  </Card>
+</CardGroup>

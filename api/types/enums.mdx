@@ -1,0 +1,555 @@
+---
+title: 'Enums'
+description: 'Enumeration types used across the GRVT JavaScript SDK'
+---
+
+The GRVT SDK uses TypeScript enums to provide type-safe constants for various exchange operations. This page documents the most commonly used enums.
+
+## Asset & Instrument Enums
+
+<Accordion title="EKind" icon="coins">
+  Asset kinds supported on the GRVT exchange.
+
+  ```typescript
+  enum EKind {
+    PERPETUAL = 'PERPETUAL',
+    FUTURE = 'FUTURE',
+    CALL = 'CALL',
+    PUT = 'PUT'
+  }
+  ```
+
+  **Values:**
+  - `PERPETUAL` - Perpetual futures contracts
+  - `FUTURE` - Dated futures contracts
+  - `CALL` - Call options
+  - `PUT` - Put options
+
+  **Example:**
+  ```typescript
+  // Filter for perpetual instruments
+  const instruments = await mdg.instruments({
+    kind: [EKind.PERPETUAL]
+  })
+
+  // Query perpetual positions
+  const positions = await tdg.positions({
+    sub_account_id: '0x123...',
+    kind: [EKind.PERPETUAL, EKind.FUTURE]
+  })
+  ```
+</Accordion>
+
+## Order Enums
+
+<Accordion title="ETimeInForce" icon="clock">
+  Time-in-force options for orders.
+
+  ```typescript
+  enum ETimeInForce {
+    GOOD_TILL_TIME = 'GOOD_TILL_TIME',
+    ALL_OR_NONE = 'ALL_OR_NONE',
+    IMMEDIATE_OR_CANCEL = 'IMMEDIATE_OR_CANCEL',
+    FILL_OR_KILL = 'FILL_OR_KILL',
+    RETAIL_PRICE_IMPROVEMENT = 'RETAIL_PRICE_IMPROVEMENT'
+  }
+  ```
+
+  **Values:**
+  - `GOOD_TILL_TIME` (GTT) - Remains open until cancelled or expired
+  - `ALL_OR_NONE` (AON) - Fill the whole order or none (Block Trades Only)
+  - `IMMEDIATE_OR_CANCEL` (IOC) - Fill as much as possible, then cancel
+  - `FILL_OR_KILL` (FOK) - Fill the entire order immediately or cancel
+  - `RETAIL_PRICE_IMPROVEMENT` (RPI) - GTT + PostOnly for retail users
+
+  **Execution Matrix:**
+
+  |                       | Must Fill All | Can Fill Partial |
+  | --------------------- | ------------- | ---------------- |
+  | Must Fill Immediately | FOK           | IOC              |
+  | Can Fill Till Time    | AON           | GTT              |
+
+  **Example:**
+  ```typescript
+  // Create a GTT maker order
+  await tdg.createOrder({
+    order: {
+      sub_account_id: '0x123...',
+      time_in_force: ETimeInForce.GOOD_TILL_TIME,
+      post_only: true,
+      legs: [...]
+    }
+  })
+
+  // Create an IOC taker order
+  await tdg.createOrder({
+    order: {
+      sub_account_id: '0x123...',
+      time_in_force: ETimeInForce.IMMEDIATE_OR_CANCEL,
+      post_only: false,
+      legs: [...]
+    }
+  })
+  ```
+</Accordion>
+
+<Accordion title="EOrderStatus" icon="circle-check">
+  Order lifecycle status values.
+
+  ```typescript
+  enum EOrderStatus {
+    PENDING = 'PENDING',
+    OPEN = 'OPEN',
+    FILLED = 'FILLED',
+    REJECTED = 'REJECTED',
+    CANCELLED = 'CANCELLED'
+  }
+  ```
+
+  **Values:**
+  - `PENDING` - Sent to matching engine, awaiting transition
+  - `OPEN` - Actively matching on the orderbook
+  - `FILLED` - Fully filled and closed
+  - `REJECTED` - Rejected by matching engine
+  - `CANCELLED` - Cancelled by user
+
+  **State Transitions:**
+  ```
+  PENDING → OPEN → FILLED
+      ↓
+  REJECTED
+
+  OPEN → CANCELLED
+  ```
+
+  **Example:**
+  ```typescript
+  const order = await tdg.order({
+    sub_account_id: '0x123...',
+    order_id: '0xabc...'
+  })
+
+  if (order.result?.state?.status === EOrderStatus.FILLED) {
+    console.log('Order fully filled')
+  } else if (order.result?.state?.status === EOrderStatus.OPEN) {
+    console.log('Order still open')
+  }
+  ```
+</Accordion>
+
+<Accordion title="EOrderRejectReason" icon="circle-xmark">
+  Reasons for order rejection or cancellation.
+
+  ```typescript
+  enum EOrderRejectReason {
+    UNSPECIFIED = 'UNSPECIFIED',
+    INVALID_SIGNATURE = 'INVALID_SIGNATURE',
+    INSUFFICIENT_MARGIN = 'INSUFFICIENT_MARGIN',
+    // ... and more
+  }
+  ```
+
+  Check order's `state.reject_reason` to understand why an order was rejected.
+</Accordion>
+
+## Position & Margin Enums
+
+<Accordion title="EPositionMarginType" icon="scale-balanced">
+  Margin type for positions.
+
+  ```typescript
+  enum EPositionMarginType {
+    CROSS_MARGIN = 'CROSS_MARGIN',
+    ISOLATED_MARGIN = 'ISOLATED_MARGIN'
+  }
+  ```
+
+  **Values:**
+  - `CROSS_MARGIN` - Share margin across all positions
+  - `ISOLATED_MARGIN` - Separate margin per position
+
+  **Example:**
+  ```typescript
+  // Set position to isolated margin with 10x leverage
+  await tdg.setPositionConfig({
+    sub_account_id: '0x123...',
+    instrument: 'BTC_USDT_Perp',
+    margin_type: EPositionMarginType.ISOLATED_MARGIN,
+    leverage: '10'
+  })
+  ```
+</Accordion>
+
+<Accordion title="EMarginType" icon="chart-area">
+  Account margin modes.
+
+  ```typescript
+  enum EMarginType {
+    SIMPLE = 'SIMPLE',
+    PORTFOLIO = 'PORTFOLIO'
+  }
+  ```
+
+  **Values:**
+  - `SIMPLE` - Isolated calculation per instrument
+  - `PORTFOLIO` - Portfolio-based margin
+</Accordion>
+
+## Market Data Enums
+
+<Accordion title="ECandlestickInterval" icon="calendar">
+  Candlestick chart intervals.
+
+  ```typescript
+  enum ECandlestickInterval {
+    CI_1_M = 'CI_1_M',    // 1 minute
+    CI_3_M = 'CI_3_M',    // 3 minutes
+    CI_5_M = 'CI_5_M',    // 5 minutes
+    CI_15_M = 'CI_15_M',  // 15 minutes
+    CI_30_M = 'CI_30_M',  // 30 minutes
+    CI_1_H = 'CI_1_H',    // 1 hour
+    CI_2_H = 'CI_2_H',    // 2 hours
+    CI_4_H = 'CI_4_H',    // 4 hours
+    CI_6_H = 'CI_6_H',    // 6 hours
+    CI_8_H = 'CI_8_H',    // 8 hours
+    CI_12_H = 'CI_12_H',  // 12 hours
+    CI_1_D = 'CI_1_D',    // 1 day
+    CI_3_D = 'CI_3_D',    // 3 days
+    CI_5_D = 'CI_5_D',    // 5 days
+    CI_1_W = 'CI_1_W',    // 1 week
+    CI_2_W = 'CI_2_W',    // 2 weeks
+    CI_3_W = 'CI_3_W',    // 3 weeks
+    CI_4_W = 'CI_4_W'     // 4 weeks
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  // Get 1-hour candlesticks
+  const candles = await mdg.candlestick({
+    instrument: 'ETH_USDT_Perp',
+    interval: ECandlestickInterval.CI_1_H,
+    limit: 100
+  })
+
+  // Get daily candlesticks
+  const dailyCandles = await mdg.candlestick({
+    instrument: 'BTC_USDT_Perp',
+    interval: ECandlestickInterval.CI_1_D,
+    limit: 30
+  })
+  ```
+</Accordion>
+
+<Accordion title="ECandlestickType" icon="chart-candlestick">
+  Type of candlestick data to retrieve.
+
+  ```typescript
+  enum ECandlestickType {
+    TRADE = 'TRADE',
+    MARK = 'MARK',
+    INDEX = 'INDEX',
+    MID = 'MID'
+  }
+  ```
+
+  **Values:**
+  - `TRADE` - Based on actual trade prices
+  - `MARK` - Based on mark prices
+  - `INDEX` - Based on index prices
+  - `MID` - Based on mid prices
+
+  **Note:** For spot instruments, only `TRADE` and `MID` are available.
+
+  **Example:**
+  ```typescript
+  // Trade-based candlesticks
+  const tradeCandles = await mdg.candlestick({
+    instrument: 'BTC_USDT_Perp',
+    interval: ECandlestickInterval.CI_1_H,
+    type: ECandlestickType.TRADE
+  })
+
+  // Mark price candlesticks
+  const markCandles = await mdg.candlestick({
+    instrument: 'BTC_USDT_Perp',
+    interval: ECandlestickInterval.CI_1_H,
+    type: ECandlestickType.MARK
+  })
+  ```
+</Accordion>
+
+## Transfer & Transaction Enums
+
+<Accordion title="ETransferType" icon="right-left">
+  Types of transfers on the platform.
+
+  ```typescript
+  enum ETransferType {
+    FUNDING_TO_SUB_ACCOUNT = 'FUNDING_TO_SUB_ACCOUNT',
+    SUB_ACCOUNT_TO_FUNDING = 'SUB_ACCOUNT_TO_FUNDING',
+    SUB_ACCOUNT_TO_SUB_ACCOUNT = 'SUB_ACCOUNT_TO_SUB_ACCOUNT'
+  }
+  ```
+
+  **Values:**
+  - `FUNDING_TO_SUB_ACCOUNT` - Transfer from funding to trading account
+  - `SUB_ACCOUNT_TO_FUNDING` - Transfer from trading to funding account
+  - `SUB_ACCOUNT_TO_SUB_ACCOUNT` - Transfer between trading accounts
+</Accordion>
+
+<Accordion title="ETransactionType" icon="file-invoice">
+  Types of transactions in account history.
+
+  ```typescript
+  enum ETransactionType {
+    DEPOSIT = 'DEPOSIT',
+    WITHDRAWAL = 'WITHDRAWAL',
+    TRANSFER = 'TRANSFER',
+    TRADE = 'TRADE',
+    FUNDING_PAYMENT = 'FUNDING_PAYMENT',
+    // ... and more
+  }
+  ```
+
+  Used in account history and transaction filtering.
+</Accordion>
+
+## Account & Subaccount Enums
+
+<Accordion title="ESubAccountMode" icon="user">
+  Sub-account operating modes.
+
+  ```typescript
+  enum ESubAccountMode {
+    STANDARD = 'STANDARD',
+    VAULT = 'VAULT'
+  }
+  ```
+
+  **Values:**
+  - `STANDARD` - Regular trading sub-account
+  - `VAULT` - Vault management sub-account
+</Accordion>
+
+<Accordion title="EAccountType" icon="users">
+  Types of accounts in the system.
+
+  ```typescript
+  enum EAccountType {
+    MAIN_ACCOUNT = 'MAIN_ACCOUNT',
+    SUB_ACCOUNT = 'SUB_ACCOUNT'
+  }
+  ```
+</Accordion>
+
+## Trigger Order Enums
+
+<Accordion title="ETriggerType" icon="bolt">
+  Types of trigger orders.
+
+  ```typescript
+  enum ETriggerType {
+    TAKE_PROFIT = 'TAKE_PROFIT',
+    STOP_LOSS = 'STOP_LOSS',
+    STOP_LIMIT = 'STOP_LIMIT'
+  }
+  ```
+
+  **Values:**
+  - `TAKE_PROFIT` - Take profit order
+  - `STOP_LOSS` - Stop loss order
+  - `STOP_LIMIT` - Stop limit order
+</Accordion>
+
+<Accordion title="ETriggerBy" icon="crosshairs">
+  What price triggers a conditional order.
+
+  ```typescript
+  enum ETriggerBy {
+    MARK_PRICE = 'MARK_PRICE',
+    LAST_PRICE = 'LAST_PRICE',
+    INDEX_PRICE = 'INDEX_PRICE'
+  }
+  ```
+
+  **Values:**
+  - `MARK_PRICE` - Trigger based on mark price
+  - `LAST_PRICE` - Trigger based on last trade price
+  - `INDEX_PRICE` - Trigger based on index price
+</Accordion>
+
+## Vault Enums
+
+<Accordion title="EVaultType" icon="vault">
+  Types of vaults available.
+
+  ```typescript
+  enum EVaultType {
+    ON_EXCHANGE = 'ON_EXCHANGE',
+    CROSS_EXCHANGE = 'CROSS_EXCHANGE'
+  }
+  ```
+
+  **Values:**
+  - `ON_EXCHANGE` - Vault operates only on GRVT
+  - `CROSS_EXCHANGE` - Vault operates across multiple exchanges
+</Accordion>
+
+<Accordion title="EVaultInvestorAction" icon="hand-holding-dollar">
+  Investor actions on vaults.
+
+  ```typescript
+  enum EVaultInvestorAction {
+    INVEST = 'INVEST',
+    REDEEM = 'REDEEM',
+    BURN = 'BURN'
+  }
+  ```
+
+  **Values:**
+  - `INVEST` - Invest assets into vault
+  - `REDEEM` - Redeem shares from vault
+  - `BURN` - Burn vault tokens
+</Accordion>
+
+## Time & Interval Enums
+
+<Accordion title="ETimeInterval" icon="calendar-days">
+  Time intervals for data aggregation.
+
+  ```typescript
+  enum ETimeInterval {
+    ONE_MINUTE = 'ONE_MINUTE',
+    FIVE_MINUTE = 'FIVE_MINUTE',
+    FIFTEEN_MINUTE = 'FIFTEEN_MINUTE',
+    ONE_HOUR = 'ONE_HOUR',
+    FOUR_HOUR = 'FOUR_HOUR',
+    ONE_DAY = 'ONE_DAY'
+  }
+  ```
+
+  Used for performance trends and historical data aggregation.
+</Accordion>
+
+<Accordion title="EInstrumentSettlementPeriod" icon="calendar-check">
+  Settlement periods for instruments.
+
+  ```typescript
+  enum EInstrumentSettlementPeriod {
+    DAILY = 'DAILY',
+    WEEKLY = 'WEEKLY',
+    MONTHLY = 'MONTHLY',
+    QUARTERLY = 'QUARTERLY'
+  }
+  ```
+</Accordion>
+
+## Utility Enums
+
+<Accordion title="EVenue" icon="building">
+  Trading venues.
+
+  ```typescript
+  enum EVenue {
+    ORDERBOOK = 'ORDERBOOK',
+    RFQ = 'RFQ',
+    OTCBOOK = 'OTCBOOK'
+  }
+  ```
+
+  **Values:**
+  - `ORDERBOOK` - Standard orderbook trading
+  - `RFQ` - Request for quote trading
+  - `OTCBOOK` - OTC orderbook trading
+</Accordion>
+
+<Accordion title="ESource" icon="location-dot">
+  Source of an order.
+
+  ```typescript
+  enum ESource {
+    UI = 'UI',
+    API = 'API'
+  }
+  ```
+
+  **Values:**
+  - `UI` - Order placed via UI
+  - `API` - Order placed via API
+</Accordion>
+
+## Working with Enums
+
+### Integer Mappings
+
+Many enums also provide integer mappings for protocol compatibility:
+
+```typescript
+import { EKind, EKindInt } from '@grvt/client'
+
+// String value
+const kind: EKind = EKind.PERPETUAL
+
+// Integer value (for protocol messages)
+const kindInt: number = EKindInt[EKind.PERPETUAL]  // 1
+```
+
+### Type Safety
+
+Enums provide type safety when working with the SDK:
+
+```typescript
+// ✅ Type-safe
+await tdg.createOrder({
+  order: {
+    time_in_force: ETimeInForce.GOOD_TILL_TIME,
+    // ...
+  }
+})
+
+// ❌ TypeScript error
+await tdg.createOrder({
+  order: {
+    time_in_force: 'INVALID_VALUE',  // Error!
+    // ...
+  }
+})
+```
+
+### Filtering with Arrays
+
+Many requests accept arrays of enum values for filtering:
+
+```typescript
+// Filter positions by multiple instrument types
+const positions = await tdg.positions({
+  sub_account_id: '0x123...',
+  kind: [EKind.PERPETUAL, EKind.FUTURE],
+  base: ['BTC', 'ETH'],
+  quote: ['USDT']
+})
+
+// Filter order history by status
+const orders = await tdg.orderHistory({
+  sub_account_id: '0x123...',
+  kind: [EKind.PERPETUAL]
+})
+```
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Interfaces" icon="file-lines" href="/api/types/interfaces">
+    View interface definitions
+  </Card>
+  <Card title="Trading API" icon="arrow-right-arrow-left" href="/api/tdg/overview">
+    Trading endpoints
+  </Card>
+  <Card title="Market Data API" icon="chart-line" href="/api/mdg/overview">
+    Market data endpoints
+  </Card>
+  <Card title="SDK Setup" icon="rocket" href="/installation">
+    Get started with the SDK
+  </Card>
+</CardGroup>

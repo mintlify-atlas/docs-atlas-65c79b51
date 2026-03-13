@@ -1,0 +1,96 @@
+---
+title: Installation
+description: Install the GRVT JavaScript Client SDK in your project
+---
+
+## Package Manager Installation
+
+The GRVT JavaScript Client is available as an npm package and can be installed using your preferred package manager.
+
+<CodeGroup>
+```bash npm
+npm install @grvt/client
+```
+
+```bash yarn
+yarn add @grvt/client
+```
+
+```bash pnpm
+pnpm add @grvt/client
+```
+</CodeGroup>
+
+## Requirements
+
+The SDK requires Node.js version 22.18.0 or higher.
+
+## Import the SDK
+
+After installation, you can import the library in your JavaScript or TypeScript project:
+
+<CodeGroup>
+```typescript ES6 Import
+import GRVT from '@grvt/client'
+```
+
+```javascript CommonJS
+const GRVT = require('@grvt/client')
+```
+</CodeGroup>
+
+## Available Clients
+
+The SDK exports two main clients:
+
+- **MDG (Market Data Gateway)** - Access market data, instruments, tickers, orderbooks, and trades
+- **TDG (Trading Data Gateway)** - Manage trading operations, orders, positions, and account data
+
+Both clients can be accessed from the default export:
+
+```typescript
+import GRVT from '@grvt/client'
+
+const mdg = new GRVT.MDG({ host: 'https://api.grvt.io', version: 'v1' })
+const tdg = new GRVT.TDG({ host: 'https://api.grvt.io', version: 'v1' })
+```
+
+You can also import them directly:
+
+```typescript
+import { MDG, TDG } from '@grvt/client'
+
+const mdg = new MDG({ host: 'https://api.grvt.io', version: 'v1' })
+const tdg = new TDG({ host: 'https://api.grvt.io', version: 'v1' })
+```
+
+## WebSocket Support
+
+The SDK also provides WebSocket support for real-time data streaming (available only in browsers and platforms that support WebSocket):
+
+```typescript
+import { WS } from '@grvt/client/ws'
+
+const ws = new WS('wss://market-data.grvt.io/ws')
+```
+
+<Info>
+  WebSocket support requires a browser or platform that implements the WebSocket API. Check [browser compatibility](https://caniuse.com/websockets) for more details.
+</Info>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get started with your first API call
+  </Card>
+  <Card title="MDG Client" icon="chart-line" href="/api/mdg/overview">
+    Learn about the Market Data Gateway
+  </Card>
+  <Card title="TDG Client" icon="arrows-rotate" href="/api/tdg/overview">
+    Learn about the Trading Data Gateway
+  </Card>
+  <Card title="WebSocket API" icon="wifi" href="/api/websocket/overview">
+    Real-time data streaming
+  </Card>
+</CardGroup>

@@ -1,0 +1,559 @@
+---
+title: 'Interfaces'
+description: 'Core TypeScript interfaces used across the GRVT JavaScript SDK'
+---
+
+The GRVT SDK provides strongly-typed TypeScript interfaces for all API requests, responses, and data structures. This page documents the most commonly used interfaces.
+
+## Configuration
+
+<Accordion title="IConfig" icon="gear">
+  Configuration interface for initializing the SDK client.
+
+  ```typescript
+  interface IConfig {
+    host: string
+    version?: `v${number}`
+  }
+  ```
+
+  **Properties:**
+  - `host` - API endpoint URL (required)
+  - `version` - API version (optional, defaults to `'v1'`)
+
+  **Example:**
+  ```typescript
+  const config: IConfig = {
+    host: 'https://api.grvt.io',
+    version: 'v1'
+  }
+  
+  const client = new GrvtClient(config)
+  ```
+</Accordion>
+
+## Order Management
+
+<Accordion title="IOrder" icon="file-lines">
+  Represents an order on the GRVT exchange.
+
+  ```typescript
+  interface IOrder {
+    order_id?: string
+    sub_account_id?: string
+    is_market?: boolean
+    time_in_force?: ETimeInForce
+    post_only?: boolean
+    reduce_only?: boolean
+    legs?: IOrderLeg[]
+    signature?: ISignature
+    metadata?: IOrderMetadata
+    state?: IOrderState
+    is_liquidation?: boolean
+    is_derisk?: boolean
+    builder?: string
+    builder_fee?: string
+  }
+  ```
+
+  **Key Properties:**
+  - `order_id` - Unique 128-bit identifier (filled by backend)
+  - `sub_account_id` - Subaccount initiating the order
+  - `is_market` - Whether this is a market order
+  - `time_in_force` - Order time-in-force type (GTT, IOC, FOK, etc.)
+  - `post_only` - If true, order must be a maker order
+  - `reduce_only` - If true, order must reduce position size
+  - `legs` - Order legs for multi-leg orders
+  - `state` - Current order state (status, fills, etc.)
+
+  **Example:**
+  ```typescript
+  const order: IOrder = {
+    sub_account_id: '0x123...',
+    is_market: false,
+    time_in_force: ETimeInForce.GOOD_TILL_TIME,
+    post_only: true,
+    legs: [{
+      instrument: 'BTC_USDT_Perp',
+      size: '0.1',
+      limit_price: '50000.000000000',
+      is_buying_asset: true
+    }],
+    metadata: {
+      client_order_id: '12345678'
+    }
+  }
+  ```
+</Accordion>
+
+<Accordion title="IOrderLeg" icon="arrow-right">
+  Represents a single leg of an order.
+
+  ```typescript
+  interface IOrderLeg {
+    instrument?: string
+    size?: string
+    limit_price?: string
+    is_buying_asset?: boolean
+  }
+  ```
+
+  **Properties:**
+  - `instrument` - The instrument to trade
+  - `size` - Total number of assets to trade (in base asset decimal units)
+  - `limit_price` - Limit price expressed in 9 decimals (quote currency)
+  - `is_buying_asset` - Whether this is a buy or sell
+</Accordion>
+
+<Accordion title="IOrderMetadata" icon="tags">
+  Metadata for order tracking and management.
+
+  ```typescript
+  interface IOrderMetadata {
+    client_order_id?: string
+    create_time?: string
+    trigger?: ITriggerOrderMetadata
+    broker?: EBrokerTag
+    source?: ESource
+    is_ecn?: boolean
+    is_position_transfer?: boolean
+    allow_crossing?: boolean
+  }
+  ```
+
+  **Key Properties:**
+  - `client_order_id` - Client-specified unique identifier
+  - `create_time` - When order was received (unix nanoseconds)
+  - `trigger` - Trigger order metadata for TP/SL orders
+</Accordion>
+
+<Accordion title="IOrderState" icon="circle-check">
+  Current state of an order.
+
+  ```typescript
+  interface IOrderState {
+    status?: EOrderStatus
+    reject_reason?: EOrderRejectReason
+    book_size?: string[]
+    traded_size?: string[]
+    update_time?: string
+    avg_fill_price?: string[]
+  }
+  ```
+
+  **Properties:**
+  - `status` - Order status (PENDING, OPEN, FILLED, REJECTED, CANCELLED)
+  - `reject_reason` - Reason for rejection/cancellation
+  - `book_size` - Assets available for matching
+  - `traded_size` - Total assets traded
+  - `avg_fill_price` - Average fill price per leg
+</Accordion>
+
+## Request/Response Interfaces
+
+<Accordion title="Order Creation" icon="plus">
+  **IApiCreateOrderRequest**
+  ```typescript
+  interface IApiCreateOrderRequest {
+    order?: IOrder
+  }
+  ```
+
+  **IApiCreateOrderResponse**
+  ```typescript
+  interface IApiCreateOrderResponse {
+    result?: IOrder
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  const request: IApiCreateOrderRequest = {
+    order: {
+      sub_account_id: '0x123...',
+      legs: [{
+        instrument: 'ETH_USDT_Perp',
+        size: '1.0',
+        limit_price: '3000.000000000',
+        is_buying_asset: true
+      }],
+      time_in_force: ETimeInForce.GOOD_TILL_TIME,
+      post_only: false
+    }
+  }
+
+  const response = await tdg.createOrder(request)
+  console.log('Order ID:', response.result?.order_id)
+  ```
+</Accordion>
+
+<Accordion title="Order Cancellation" icon="xmark">
+  **IApiCancelOrderRequest**
+  ```typescript
+  interface IApiCancelOrderRequest {
+    sub_account_id?: string
+    order_id?: string
+    client_order_id?: string
+    time_to_live_ms?: string
+  }
+  ```
+
+  **IApiCancelOrderResponse**
+  ```typescript
+  interface IApiCancelOrderResponse {
+    result?: IOrder
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  // Cancel by order ID
+  await tdg.cancelOrder({
+    sub_account_id: '0x123...',
+    order_id: '0xabc...'
+  })
+
+  // Cancel by client order ID
+  await tdg.cancelOrder({
+    sub_account_id: '0x123...',
+    client_order_id: '12345'
+  })
+  ```
+</Accordion>
+
+<Accordion title="Bulk Orders" icon="layer-group">
+  **IApiBulkOrdersRequest**
+  ```typescript
+  interface IApiBulkOrdersRequest {
+    sub_account_id?: string
+    orders?: IOrder[]
+    order_i_ds?: string[]
+    client_order_i_ds?: string[]
+    time_to_live_ms?: string
+  }
+  ```
+
+  **IApiBulkOrdersResponse**
+  ```typescript
+  interface IApiBulkOrdersResponse {
+    orders?: IOrder[]
+    cancel_acks?: IAck[]
+  }
+  ```
+
+  **Usage:**
+  Can be used for bulk creation, cancellation, or replacement of orders.
+</Accordion>
+
+## Account & Position Interfaces
+
+<Accordion title="IApiSubAccountSummaryRequest" icon="wallet">
+  Request interface for querying sub-account summary.
+
+  ```typescript
+  interface IApiSubAccountSummaryRequest {
+    sub_account_id?: string
+  }
+  ```
+
+  **IApiSubAccountSummaryResponse**
+  ```typescript
+  interface IApiSubAccountSummaryResponse {
+    result?: ISubAccountSummary
+  }
+  ```
+</Accordion>
+
+<Accordion title="IApiPositionsRequest" icon="chart-line">
+  Query positions for a sub-account.
+
+  ```typescript
+  interface IApiPositionsRequest {
+    sub_account_id?: string
+    kind?: EKind[]
+    base?: string[]
+    quote?: string[]
+  }
+  ```
+
+  **IApiPositionsResponse**
+  ```typescript
+  interface IApiPositionsResponse {
+    result?: IPosition[]
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  const positions = await tdg.positions({
+    sub_account_id: '0x123...',
+    kind: [EKind.PERPETUAL]
+  })
+  ```
+</Accordion>
+
+<Accordion title="IApiFundingAccountSummaryResponse" icon="coins">
+  Funding account summary response.
+
+  ```typescript
+  interface IApiFundingAccountSummaryResponse {
+    result?: IFundingAccountSummary
+    tier?: IClientTier
+  }
+  ```
+
+  Returns funding account equity, balances, and fee tier information.
+</Accordion>
+
+## Market Data Interfaces
+
+<Accordion title="IApiGetInstrumentRequest" icon="coins">
+  Request interface for fetching instrument details.
+
+  ```typescript
+  interface IApiGetInstrumentRequest {
+    instrument?: string
+  }
+  ```
+
+  **IApiGetInstrumentResponse**
+  ```typescript
+  interface IApiGetInstrumentResponse {
+    result?: IInstrumentDisplay
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  const instrument = await mdg.instrument({
+    instrument: 'BTC_USDT_Perp'
+  })
+  ```
+</Accordion>
+
+<Accordion title="IApiCandlestickRequest" icon="chart-candlestick">
+  Request candlestick/kline data.
+
+  ```typescript
+  interface IApiCandlestickRequest {
+    instrument?: string
+    interval?: ECandlestickInterval
+    type?: ECandlestickType
+    start_time?: string
+    end_time?: string
+    limit?: number
+    cursor?: string
+  }
+  ```
+
+  **IApiCandlestickResponse**
+  ```typescript
+  interface IApiCandlestickResponse {
+    result?: ICandlestick[]
+    next?: string
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  const candles = await mdg.candlestick({
+    instrument: 'ETH_USDT_Perp',
+    interval: ECandlestickInterval.CI_1_H,
+    type: ECandlestickType.TRADE,
+    limit: 100
+  })
+  ```
+</Accordion>
+
+<Accordion title="IApiTickerRequest" icon="ticket">
+  Request 24-hour ticker statistics.
+
+  ```typescript
+  interface IApiTickerRequest {
+    instrument?: string
+  }
+  ```
+
+  **IApiTickerResponse**
+  ```typescript
+  interface IApiTickerResponse {
+    result?: ITicker
+  }
+  ```
+</Accordion>
+
+<Accordion title="IApiOrderbookLevelsRequest" icon="bars-staggered">
+  Request orderbook depth data.
+
+  ```typescript
+  interface IApiOrderbookLevelsRequest {
+    instrument?: string
+    depth?: number
+  }
+  ```
+
+  **IApiOrderbookLevelsResponse**
+  ```typescript
+  interface IApiOrderbookLevelsResponse {
+    result?: IOrderbookLevels
+  }
+  ```
+
+  **Example:**
+  ```typescript
+  const orderbook = await mdg.orderBook({
+    instrument: 'BTC_USDT_Perp',
+    depth: 10
+  })
+  ```
+</Accordion>
+
+## Transfer Interfaces
+
+<Accordion title="IApiTransferRequest" icon="right-left">
+  Transfer assets between accounts.
+
+  ```typescript
+  interface IApiTransferRequest {
+    from?: string
+    to?: string
+    currency?: string
+    num_tokens?: string
+    signature?: ISignature
+  }
+  ```
+
+  **IApiTransferResponse**
+  ```typescript
+  interface IApiTransferResponse {
+    result?: ITransfer
+  }
+  ```
+</Accordion>
+
+<Accordion title="IApiWithdrawalRequest" icon="arrow-up-from-bracket">
+  Withdraw assets from the platform.
+
+  ```typescript
+  interface IApiWithdrawalRequest {
+    sub_account_id?: string
+    currency?: string
+    num_tokens?: string
+    signature?: ISignature
+  }
+  ```
+
+  Returns `IAckResponse` on successful submission.
+</Accordion>
+
+<Accordion title="History Requests" icon="clock-rotate-left">
+  **IApiDepositHistoryRequest**
+  ```typescript
+  interface IApiDepositHistoryRequest {
+    currency?: string[]
+    start_time?: string
+    end_time?: string
+    limit?: number
+    cursor?: string
+    main_account_id?: string
+  }
+  ```
+
+  **IApiTransferHistoryRequest**
+  ```typescript
+  interface IApiTransferHistoryRequest {
+    currency?: string[]
+    start_time?: string
+    end_time?: string
+    limit?: number
+    cursor?: string
+  }
+  ```
+
+  All history requests support pagination via `cursor` and `limit`.
+</Accordion>
+
+## Common Interfaces
+
+<Accordion title="ISignature" icon="signature">
+  Cryptographic signature for authenticated requests.
+
+  ```typescript
+  interface ISignature {
+    signer?: string
+    r?: string
+    s?: string
+    v?: number
+    expiration?: string
+    nonce?: number
+  }
+  ```
+
+  Used to authenticate state-changing operations.
+</Accordion>
+
+<Accordion title="IAck" icon="check">
+  Acknowledgment response.
+
+  ```typescript
+  interface IAck {
+    ack?: boolean
+  }
+  ```
+
+  **IAckResponse**
+  ```typescript
+  interface IAckResponse {
+    result?: IAck
+  }
+  ```
+
+  Used for operations that don't return data immediately.
+</Accordion>
+
+## Type Conventions
+
+### Naming Patterns
+
+- **Request interfaces**: Prefixed with `IApi` and suffixed with `Request`
+  - Example: `IApiCreateOrderRequest`
+- **Response interfaces**: Prefixed with `IApi` and suffixed with `Response`
+  - Example: `IApiCreateOrderResponse`
+- **Data structures**: Prefixed with `I`
+  - Example: `IOrder`, `IPosition`
+
+### Numeric Values
+
+All numeric values in the SDK are represented as strings to preserve precision:
+
+```typescript
+// Prices in 9 decimals
+limit_price: '50000.000000000'
+
+// Sizes in base asset decimal units
+size: '0.1'
+
+// Timestamps in unix nanoseconds
+event_time: '1234567890123456789'
+```
+
+### Optional Fields
+
+Most fields are optional (`?`) to support partial updates and flexible queries. Check the API documentation for required fields in specific contexts.
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Enums" icon="list" href="/api/types/enums">
+    View available enum types
+  </Card>
+  <Card title="Market Data API" icon="chart-line" href="/api/mdg/overview">
+    Market data endpoints
+  </Card>
+  <Card title="Trading API" icon="arrow-right-arrow-left" href="/api/tdg/overview">
+    Trading endpoints
+  </Card>
+  <Card title="WebSocket Feeds" icon="satellite-dish" href="/api/websocket/overview">
+    Real-time data feeds
+  </Card>
+</CardGroup>

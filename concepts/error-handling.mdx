@@ -1,0 +1,385 @@
+---
+title: Error Handling
+description: Handle errors and exceptions in the GRVT JavaScript Client
+---
+
+The GRVT JavaScript Client provides comprehensive error handling for API requests, validation, and network issues. Understanding error types and handling patterns is essential for building robust applications.
+
+## Error Types
+
+### API Errors
+
+API errors are returned from the GRVT API when requests fail validation or encounter server-side issues:
+
+```typescript
+export interface IError {
+  // The error code for the request
+  code?: number
+  // The error message for the request
+  message?: string
+}
+```
+
+### Axios Errors
+
+All API methods use Axios under the hood, which throws `AxiosError<IError>` on failures:
+
+```typescript
+import type { AxiosError } from 'axios';
+import type { IError } from '@grvt/client';
+
+try {
+  const result = await tdg.createOrder(orderPayload);
+} catch (error) {
+  const axiosError = error as AxiosError<IError>;
+  
+  if (axiosError.response) {
+    // API responded with error
+    console.error('API Error:', axiosError.response.data);
+    console.error('Status:', axiosError.response.status);
+  } else if (axiosError.request) {
+    // Request made but no response
+    console.error('Network Error:', axiosError.message);
+  } else {
+    // Error setting up request
+    console.error('Error:', axiosError.message);
+  }
+}
+```
+
+## Error Transformation
+
+The SDK automatically transforms API errors using the `coverApiError` utility:
+
+```typescript
+static coverApiError (error: AxiosError): never {
+  if (error?.response?.data) {
+    error.response.data = Utils.schemaMap(
+      error.response.data, 
+      ERROR_MAP.LITE_TO_FULL
+    ) as IError
+  }
+  throw error as AxiosError<IError>
+}
+```
+
+This ensures that error responses are converted from the API's lite format to the full schema format used throughout the SDK.
+
+## Response Interceptor
+
+The SDK configures an axios interceptor to enhance error messages:
+
+```typescript
+instance.interceptors.response.use(undefined, (error) => {
+  if (error.response?.data?.api_msg) {
+    error.message = error.response.data.api_msg
+  }
+  throw error
+});
+```
+
+<Info>
+The `api_msg` field from the API response is automatically set as the error message for easier debugging.
+</Info>
+
+## Common Error Patterns
+
+### Authentication Errors
+
+```typescript
+try {
+  const positions = await tdg.positions({ sub_account_id: accountId });
+} catch (error) {
+  const axiosError = error as AxiosError<IError>;
+  
+  if (axiosError.response?.status === 401) {
+    console.error('Authentication failed - session expired');
+    // Redirect to login or refresh token
+  }
+}
+```
+
+### Validation Errors
+
+```typescript
+try {
+  const order = await tdg.createOrder({
+    sub_account_id: '',  // Invalid: empty ID
+    instrument: 'BTC-PERPETUAL',
+    // ...
+  });
+} catch (error) {
+  const axiosError = error as AxiosError<IError>;
+  
+  if (axiosError.response?.status === 400) {
+    console.error('Validation error:', axiosError.response.data.message);
+    // Display validation error to user
+  }
+}
+```
+
+### Network Errors
+
+```typescript
+try {
+  const ticker = await mdg.ticker({ instrument: 'BTC-PERPETUAL' });
+} catch (error) {
+  const axiosError = error as AxiosError<IError>;
+  
+  if (!axiosError.response) {
+    console.error('Network error - unable to reach server');
+    // Show offline message or retry
+  }
+}
+```
+
+### Rate Limiting
+
+```typescript
+try {
+  const result = await tdg.createOrder(orderPayload);
+} catch (error) {
+  const axiosError = error as AxiosError<IError>;
+  
+  if (axiosError.response?.status === 429) {
+    console.error('Rate limit exceeded');
+    // Implement exponential backoff retry
+  }
+}
+```
+
+## Configuration Errors
+
+Configuration errors are thrown during client initialization:
+
+```typescript
+try {
+  const client = new GRVT.MDG({
+    host: ''  // Invalid: empty host
+  });
+} catch (error) {
+  console.error('Configuration error:', error.message);
+  // "API requires a host"
+}
+```
+
+<Warning>
+Configuration errors are thrown synchronously during client instantiation, not during API calls.
+</Warning>
+
+## Comprehensive Error Handler
+
+Create a reusable error handler for consistent error management:
+
+```typescript
+import type { AxiosError } from 'axios';
+import type { IError } from '@grvt/client';
+
+function handleApiError(error: unknown): void {
+  const axiosError = error as AxiosError<IError>;
+  
+  if (axiosError.response) {
+    // Server responded with error status
+    const status = axiosError.response.status;
+    const data = axiosError.response.data;
+    
+    switch (status) {
+      case 400:
+        console.error('Bad Request:', data.message);
+        // Handle validation errors
+        break;
+      
+      case 401:
+        console.error('Unauthorized:', data.message);
+        // Redirect to login
+        break;
+      
+      case 403:
+        console.error('Forbidden:', data.message);
+        // Show permission error
+        break;
+      
+      case 404:
+        console.error('Not Found:', data.message);
+        // Handle missing resource
+        break;
+      
+      case 429:
+        console.error('Rate Limited:', data.message);
+        // Implement retry with backoff
+        break;
+      
+      case 500:
+      case 502:
+      case 503:
+        console.error('Server Error:', data.message);
+        // Show server error message
+        break;
+      
+      default:
+        console.error('API Error:', status, data.message);
+    }
+  } else if (axiosError.request) {
+    console.error('Network Error: No response received');
+    // Handle network issues
+  } else {
+    console.error('Error:', axiosError.message);
+    // Handle other errors
+  }
+}
+
+// Usage
+try {
+  const result = await tdg.createOrder(orderPayload);
+} catch (error) {
+  handleApiError(error);
+}
+```
+
+## Retry Logic
+
+Implement retry logic for transient failures:
+
+```typescript
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 3,
+  delay = 1000
+): Promise<T> {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      const axiosError = error as AxiosError<IError>;
+      
+      // Don't retry client errors (4xx)
+      if (axiosError.response?.status && axiosError.response.status < 500) {
+        throw error;
+      }
+      
+      // Last attempt - throw error
+      if (i === maxRetries - 1) {
+        throw error;
+      }
+      
+      // Wait before retrying with exponential backoff
+      await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+    }
+  }
+  
+  throw new Error('Max retries exceeded');
+}
+
+// Usage
+const ticker = await withRetry(
+  () => mdg.ticker({ instrument: 'BTC-PERPETUAL' })
+);
+```
+
+## Timeout Handling
+
+The SDK provides a utility for handling timeouts:
+
+```typescript
+import { Utils } from '@grvt/client';
+
+try {
+  const result = await Utils.timeout(
+    mdg.ticker({ instrument: 'BTC-PERPETUAL' }),
+    5000,  // 5 second timeout
+    new Error('Request timeout')
+  );
+} catch (error) {
+  if (error.message === 'Request timeout') {
+    console.error('Request took too long');
+    // Handle timeout
+  }
+}
+```
+
+You can also set timeouts via axios config:
+
+```typescript
+const result = await tdg.createOrder(
+  orderPayload,
+  { timeout: 5000 }  // 5 second timeout
+);
+```
+
+## Error Logging
+
+Implement comprehensive error logging:
+
+```typescript
+function logError(context: string, error: unknown): void {
+  const axiosError = error as AxiosError<IError>;
+  
+  const errorLog = {
+    context,
+    timestamp: new Date().toISOString(),
+    message: axiosError.message,
+    status: axiosError.response?.status,
+    code: axiosError.response?.data?.code,
+    apiMessage: axiosError.response?.data?.message,
+    url: axiosError.config?.url,
+    method: axiosError.config?.method,
+  };
+  
+  console.error('API Error:', JSON.stringify(errorLog, null, 2));
+  
+  // Send to error tracking service
+  // trackError(errorLog);
+}
+
+// Usage
+try {
+  const result = await tdg.createOrder(orderPayload);
+} catch (error) {
+  logError('Create Order', error);
+  throw error;
+}
+```
+
+## Best Practices
+
+<Note>
+- **Always Use Try-Catch**: Wrap all SDK calls in try-catch blocks
+- **Type Error Objects**: Cast errors to `AxiosError<IError>` for type safety
+- **Check Response Status**: Use status codes to determine error types
+- **Log Errors**: Maintain detailed error logs for debugging
+- **User-Friendly Messages**: Convert technical errors to user-friendly messages
+- **Retry Transient Failures**: Implement retry logic for 5xx errors
+- **Don't Retry Client Errors**: 4xx errors indicate client issues that won't resolve with retries
+</Note>
+
+## JSON Parsing Errors
+
+The SDK includes a safe JSON parser:
+
+```typescript
+import { JsonUtils } from '@grvt/client';
+
+// Safe parsing with default value
+const data = JsonUtils.parse(
+  jsonString,
+  undefined,  // reviver
+  { default: 'value' }  // default value on error
+);
+
+// Warnings logged to console on parse errors
+```
+
+<Info>
+The `JsonUtils.parse` method logs warnings but doesn't throw errors, returning the default value instead.
+</Info>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/concepts/authentication">
+    Learn about authentication patterns
+  </Card>
+  <Card title="Configuration" icon="gear" href="/concepts/configuration">
+    Configure the client properly
+  </Card>
+</CardGroup>

@@ -1,0 +1,273 @@
+---
+title: 'WebSocket'
+description: 'Real-time WebSocket connection for market data and trading updates'
+---
+
+## Overview
+
+The `WS` class provides a WebSocket client for subscribing to real-time market data and trading updates from GRVT. It handles automatic reconnection, message routing, and subscription management.
+
+## Constructor
+
+```typescript
+import { WS } from '@grvt/client/ws'
+
+const ws = new WS(options)
+```
+
+### Options
+
+<ParamField path="url" type="string | URL" required>
+  WebSocket server URL (e.g., `wss://market-data.dev.gravitymarkets.io/ws`)
+</ParamField>
+
+<ParamField path="protocols" type="string | string[]">
+  WebSocket subprotocols (optional)
+</ParamField>
+
+<ParamField path="timeout" type="number" default="30000">
+  Subscription timeout in milliseconds
+</ParamField>
+
+<ParamField path="reconnectStrategy" type="(retries: number) => number | Error">
+  Custom reconnection strategy function. Return delay in ms or Error to stop reconnecting.
+</ParamField>
+
+## Connection Management
+
+### connect()
+
+Establishes WebSocket connection.
+
+```typescript
+ws.connect()
+```
+
+**Returns:** `WS` instance for chaining
+
+### disconnect()
+
+Closes WebSocket connection and stops reconnection attempts.
+
+```typescript
+ws.disconnect()
+```
+
+**Returns:** `WS` instance for chaining
+
+### ready()
+
+Waits for WebSocket to be in OPEN state.
+
+```typescript
+await ws.ready()
+```
+
+**Parameters:**
+- `delay` (number, optional): Polling delay in ms (default: 100)
+
+**Returns:** `Promise<WS>`
+
+### pause()
+
+Pauses all active subscriptions without disconnecting.
+
+```typescript
+ws.pause()
+```
+
+**Returns:** `WS` instance for chaining
+
+### resume()
+
+Resumes all paused subscriptions.
+
+```typescript
+ws.resume()
+```
+
+**Returns:** `WS` instance for chaining
+
+## Event Handlers
+
+### onConnect()
+
+Registers a callback for connection events.
+
+```typescript
+const unsubscribe = ws.onConnect(() => {
+  console.log('WebSocket connected')
+})
+
+// Later, to remove the listener
+unsubscribe()
+```
+
+**Returns:** Function to remove the listener
+
+### onClose()
+
+Registers a callback for close events.
+
+```typescript
+const unsubscribe = ws.onClose((event) => {
+  console.log('WebSocket closed:', event.code, event.reason)
+})
+```
+
+**Parameters:**
+- `callback` ((e: CloseEvent) => void): Close event handler
+
+**Returns:** Function to remove the listener
+
+### onError()
+
+Registers a callback for error events.
+
+```typescript
+const unsubscribe = ws.onError((error) => {
+  console.error('WebSocket error:', error)
+})
+```
+
+**Parameters:**
+- `callback` ((e: Event | WSError) => void): Error handler
+
+**Returns:** Function to remove the listener
+
+## Subscription Management
+
+### subscribe()
+
+Subscribes to a single stream.
+
+```typescript
+const subscriptionId = ws.subscribe({
+  stream: 'ticker.s',
+  params: { instrument: 'BTC_USDT_Perp', rate: 1000 },
+  onData: (data) => console.log('Ticker update:', data),
+  onError: (error) => console.error('Subscription error:', error)
+})
+```
+
+**Returns:** Subscription ID (string) for later unsubscribe
+
+### subscribes()
+
+Subscribes to multiple streams in a single request.
+
+```typescript
+const subscriptionIds = ws.subscribes(
+  {
+    stream: 'ticker.s',
+    params: { instrument: 'BTC_USDT_Perp', rate: 1000 },
+    onData: (data) => console.log('BTC ticker:', data)
+  },
+  {
+    stream: 'ticker.s',
+    params: { instrument: 'ETH_USDT_Perp', rate: 1000 },
+    onData: (data) => console.log('ETH ticker:', data)
+  }
+)
+```
+
+**Returns:** Array of subscription IDs
+
+### unsubscribe()
+
+Unsubscribes from one or more streams.
+
+```typescript
+ws.unsubscribe(subscriptionId)
+// or multiple
+ws.unsubscribe(...subscriptionIds)
+```
+
+**Returns:** `WS` instance for chaining
+
+## Configuration
+
+### setParams()
+
+Updates WebSocket URL query parameters and reconnects.
+
+```typescript
+ws.setParams({ api_key: 'your-api-key' })
+```
+
+**Parameters:**
+- `params` (`Record<string, string>`): Query parameters to set
+
+**Returns:** `WS` instance for chaining
+
+## Error Handling
+
+### WSError
+
+Custom error class for WebSocket errors.
+
+```typescript
+interface WSError extends Error {
+  code?: number
+  status?: number
+  message: string
+}
+```
+
+## Usage Example
+
+```typescript
+import { WS } from '@grvt/client/ws'
+
+// Create WebSocket with reconnection strategy
+const ws = new WS({
+  url: 'wss://market-data.dev.gravitymarkets.io/ws',
+  timeout: 30000,
+  reconnectStrategy: (retries) => {
+    // Exponential backoff: 1s, 2s, 4s, 8s, max 30s
+    return Math.min(1000 * Math.pow(2, retries), 30000)
+  }
+})
+
+// Handle connection events
+ws.onConnect(() => console.log('Connected'))
+ws.onClose((e) => console.log('Closed:', e.code))
+ws.onError((e) => console.error('Error:', e))
+
+// Subscribe to ticker
+const tickerId = ws.subscribe({
+  stream: 'ticker.s',
+  params: { instrument: 'BTC_USDT_Perp', rate: 1000 },
+  onData: (ticker) => {
+    console.log('Price:', ticker.last_price)
+  },
+  onError: (error) => {
+    console.error('Ticker error:', error)
+  }
+})
+
+// Connect
+ws.connect()
+
+// Later, unsubscribe and disconnect
+ws.unsubscribe(tickerId)
+ws.disconnect()
+```
+
+## Reconnection Behavior
+
+The WebSocket client automatically handles reconnection:
+
+1. **Automatic Reconnection**: On connection loss or error, the client attempts to reconnect using the `reconnectStrategy`
+2. **Subscription Recovery**: All active subscriptions are automatically re-established after reconnection
+3. **Heartbeat**: Client sends ping every 3 seconds to keep connection alive
+4. **Auto-close**: Connection closes after 10 seconds of inactivity
+
+## Stream Types
+
+The WebSocket supports two main categories of streams:
+
+- **Market Data Streams**: Public market data (ticker, orderbook, trades, candlesticks, miniTicker)
+- **Trading Streams**: Private trading data (orders, fills, positions, deposits, withdrawals, transfers)
+
+See the [Market Streams](/api/websocket/market-streams) and [Trading Streams](/api/websocket/trading-streams) pages for detailed method signatures.

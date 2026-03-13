@@ -1,0 +1,87 @@
+---
+title: "TDG Class"
+description: "Trading Data Gateway (TDG) class for interacting with GRVT trading APIs"
+---
+
+The `TDG` class provides methods to interact with GRVT's trading APIs, including order management, position management, account operations, transfers, and vault operations.
+
+## Constructor
+
+Creates a new TDG instance for accessing GRVT trading endpoints.
+
+```typescript
+import { TDG } from '@grvt/client';
+
+const tdg = new TDG(config);
+```
+
+<ParamField path="config" type="IConfig" required>
+  Configuration object for the TDG client
+  
+  <Expandable title="properties">
+    <ParamField path="host" type="string" required>
+      The GRVT API host URL (e.g., `https://api.grvt.io`)
+    </ParamField>
+    
+    <ParamField path="version" type="string">
+      API version to use. Defaults to `v1`
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Properties
+
+### axios
+
+Access the underlying Axios instance for custom requests.
+
+```typescript
+const axiosInstance = tdg.axios;
+```
+
+<ResponseField name="axios" type="AxiosInstance">
+  The configured Axios instance used for API requests
+</ResponseField>
+
+## Usage Example
+
+```typescript
+import { TDG } from '@grvt/client';
+
+const tdg = new TDG({
+  host: 'https://api.grvt.io',
+  version: 'v1'
+});
+
+// Create an order
+const order = await tdg.createOrder({
+  subAccountId: '0x123...',
+  instrument: 'BTC_USDT_Perp',
+  // ... other order parameters
+});
+
+// Get open orders
+const openOrders = await tdg.openOrders({
+  subAccountId: '0x123...'
+});
+
+// Get account summary
+const summary = await tdg.subAccountSummary({
+  subAccountId: '0x123...'
+});
+```
+
+## API Groups
+
+The TDG class methods are organized into the following functional groups:
+
+- [Order Management](/api/tdg/orders) - Create, cancel, and query orders
+- [Position Management](/api/tdg/positions) - Manage positions and leverage
+- [Account Operations](/api/tdg/account) - Account summaries, history, and performance
+- [Transfers](/api/tdg/transfers) - Deposits, withdrawals, and transfers
+- [Vault Operations](/api/tdg/vault) - Vault investments and redemptions
+
+## Related Resources
+
+- [GRVT Trading API Documentation](https://api-docs.grvt.io/trading_api/)
+- [WebSocket Streams](/api/websocket/overview)

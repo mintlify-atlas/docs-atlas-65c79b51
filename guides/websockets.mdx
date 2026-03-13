@@ -1,0 +1,643 @@
+---
+title: WebSocket Guide
+description: Stream real-time market data and trading updates using WebSockets
+---
+
+The GRVT WebSocket API provides real-time streaming of market data, order updates, position changes, and account events. This guide covers all WebSocket streams and subscription patterns.
+
+## Initialization
+
+Create a WebSocket connection:
+
+```javascript
+import { WS } from '@grvt/client/ws';
+
+const ws = new WS({
+  url: 'wss://market-data.grvt.io/ws',
+  reconnectStrategy: (retries) => {
+    // Exponential backoff: 1s, 2s, 4s, 8s...
+    return Math.min(1000 * Math.pow(2, retries), 30000);
+  },
+  timeout: 30000
+});
+```
+
+<Note>
+WebSocket connections automatically reconnect with exponential backoff when disconnected.
+</Note>
+
+## Connection Management
+
+### Connect and Disconnect
+
+```javascript
+// Connect (happens automatically on first subscribe)
+ws.connect();
+
+// Wait for connection
+await ws.ready();
+
+// Disconnect
+ws.disconnect();
+```
+
+### Connection Events
+
+```javascript
+// On connect
+const unsubConnect = ws.onConnect(() => {
+  console.log('WebSocket connected');
+});
+
+// On disconnect
+const unsubClose = ws.onClose((event) => {
+  console.log('WebSocket closed:', event.code, event.reason);
+});
+
+// On error
+const unsubError = ws.onError((error) => {
+  console.error('WebSocket error:', error);
+});
+
+// Cleanup
+unsubConnect();
+unsubClose();
+unsubError();
+```
+
+## Market Data Streams
+
+### Order Book
+
+Stream order book updates:
+
+<Tabs>
+  <Tab title="Delta Updates">
+    Get incremental order book changes:
+
+    ```javascript
+    const subscription = ws.subscribe({
+      stream: 'rpi.book.d',
+      params: {
+        instrument: 'BTC-PERP',
+        rate: 100, // Update rate in ms
+        depth: 10  // Number of price levels
+      },
+      onData: (orderbook) => {
+        console.log('Bids:', orderbook.bids);
+        console.log('Asks:', orderbook.asks);
+        console.log('Timestamp:', orderbook.event_time);
+      },
+      onError: (error) => {
+        console.error('Subscription error:', error);
+      }
+    });
+
+    // Unsubscribe later
+    ws.unsubscribe(subscription);
+    ```
+  </Tab>
+  
+  <Tab title="Snapshots">
+    Get full order book snapshots:
+
+    ```javascript
+    const subscription = ws.subscribe({
+      stream: 'rpi.book.s',
+      params: {
+        instrument: 'BTC-PERP',
+        rate: 1000,
+        depth: 20
+      },
+      onData: (orderbook) => {
+        // Full snapshot of order book
+        console.log('Full order book:', orderbook);
+      }
+    });
+    ```
+  </Tab>
+</Tabs>
+
+### Ticker
+
+Stream ticker data:
+
+<Tabs>
+  <Tab title="Full Ticker">
+    Stream comprehensive ticker updates:
+
+    ```javascript
+    const subscription = ws.subscribe({
+      stream: 'ticker.d',
+      params: {
+        instrument: 'BTC-PERP',
+        rate: 1000
+      },
+      onData: (ticker) => {
+        console.log({
+          last_price: ticker.last_price,
+          mark_price: ticker.mark_price,
+          index_price: ticker.index_price,
+          funding_rate: ticker.funding_rate,
+          volume_24h: ticker.volume_24h,
+          open_interest: ticker.open_interest
+        });
+      }
+    });
+    ```
+  </Tab>
+  
+  <Tab title="Mini Ticker">
+    Stream lightweight ticker data:
+
+    ```javascript
+    const subscription = ws.subscribe({
+      stream: 'mini.d',
+      params: {
+        instrument: 'BTC-PERP',
+        rate: 100
+      },
+      onData: (miniTicker) => {
+        console.log({
+          last_price: miniTicker.last_price,
+          price_change_24h: miniTicker.price_change_24h,
+          high_24h: miniTicker.high_24h,
+          low_24h: miniTicker.low_24h
+        });
+      }
+    });
+    ```
+  </Tab>
+</Tabs>
+
+### Trades
+
+Stream public trades:
+
+```javascript
+const subscription = ws.subscribe({
+  stream: 'trade',
+  params: {
+    instrument: 'BTC-PERP',
+    limit: 100
+  },
+  onData: (trades) => {
+    trades.forEach(trade => {
+      console.log({
+        price: trade.price,
+        size: trade.size,
+        side: trade.side,
+        timestamp: trade.event_time
+      });
+    });
+  }
+});
+```
+
+### Candlesticks
+
+Stream candlestick data:
+
+```javascript
+const subscription = ws.subscribe({
+  stream: 'candle',
+  params: {
+    instrument: 'BTC-PERP',
+    interval: '1M', // 1 minute candles
+    type: 'TRADE'   // TRADE, MARK, or INDEX
+  },
+  onData: (candle) => {
+    console.log({
+      open: candle.open,
+      high: candle.high,
+      low: candle.low,
+      close: candle.close,
+      volume: candle.volume,
+      timestamp: candle.event_time
+    });
+  }
+});
+```
+
+<Note>
+Available intervals: `1S`, `1M`, `3M`, `5M`, `15M`, `30M`, `1H`, `2H`, `4H`, `6H`, `8H`, `12H`, `1D`, `3D`, `1W`, `1MO`
+</Note>
+
+## Trading Streams
+
+Trading streams require authentication via WebSocket parameters:
+
+```javascript
+const authWs = new WS({
+  url: 'wss://trade.grvt.io/ws'
+});
+
+// Set authentication parameters
+authWs.setParams({
+  api_key: YOUR_API_KEY,
+  signature: YOUR_SIGNATURE,
+  timestamp: Date.now().toString()
+});
+```
+
+### Orders
+
+Stream order updates:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'order',
+  params: {
+    sub_account_id: 'your-sub-account-id',
+    instrument: 'BTC-PERP' // Optional: omit to get all instruments
+  },
+  onData: (order) => {
+    console.log({
+      order_id: order.order_id,
+      status: order.status,
+      side: order.side,
+      size: order.size,
+      filled_size: order.filled_size,
+      limit_price: order.limit_price
+    });
+  }
+});
+```
+
+### Order State
+
+Stream order state changes:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'state',
+  params: {
+    sub_account_id: 'your-sub-account-id',
+    instrument: 'BTC-PERP'
+  },
+  onData: (state) => {
+    console.log('Order state changed:', state);
+  }
+});
+```
+
+### Order Groups
+
+Stream order group updates:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'group',
+  params: {
+    sub_account_id: 'your-sub-account-id'
+  },
+  onData: (group) => {
+    console.log('Order group:', group);
+  }
+});
+```
+
+### Positions
+
+Stream position updates:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'position',
+  params: {
+    sub_account_id: 'your-sub-account-id',
+    instrument: 'BTC-PERP' // Optional
+  },
+  onData: (position) => {
+    console.log({
+      instrument: position.instrument,
+      size: position.size,
+      entry_price: position.entry_price,
+      mark_price: position.mark_price,
+      unrealized_pnl: position.unrealized_pnl,
+      realized_pnl: position.realized_pnl
+    });
+  }
+});
+```
+
+### Fills
+
+Stream trade fills:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'fill',
+  params: {
+    sub_account_id: 'your-sub-account-id',
+    instrument: 'BTC-PERP'
+  },
+  onData: (fill) => {
+    console.log({
+      order_id: fill.order_id,
+      trade_id: fill.trade_id,
+      price: fill.price,
+      size: fill.size,
+      fee: fill.fee,
+      side: fill.side,
+      timestamp: fill.event_time
+    });
+  }
+});
+```
+
+## Account Streams
+
+### Deposits
+
+Stream deposit notifications:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'deposit',
+  params: {
+    main_account_id: 'your-account-id'
+  },
+  onData: (deposit) => {
+    console.log({
+      deposit_id: deposit.deposit_id,
+      currency: deposit.currency,
+      amount: deposit.amount,
+      status: deposit.status,
+      to_account: deposit.to_account_id
+    });
+  }
+});
+```
+
+### Transfers
+
+Stream internal transfer events:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'transfer',
+  params: {
+    main_account_id: 'your-account-id',
+    sub_account_id: 'your-sub-account-id' // Optional
+  },
+  onData: (transfer) => {
+    console.log({
+      transfer_id: transfer.transfer_id,
+      from_account: transfer.from_account_id,
+      to_account: transfer.to_account_id,
+      currency: transfer.currency,
+      amount: transfer.amount
+    });
+  }
+});
+```
+
+### Withdrawals
+
+Stream withdrawal notifications:
+
+```javascript
+const subscription = authWs.subscribe({
+  stream: 'withdrawal',
+  params: {
+    main_account_id: 'your-account-id'
+  },
+  onData: (withdrawal) => {
+    console.log({
+      withdrawal_id: withdrawal.withdrawal_id,
+      currency: withdrawal.currency,
+      amount: withdrawal.amount,
+      status: withdrawal.status,
+      from_account: withdrawal.from_account_id
+    });
+  }
+});
+```
+
+## Multiple Subscriptions
+
+### Subscribe to Multiple Streams
+
+```javascript
+const subscriptions = ws.subscribes(
+  {
+    stream: 'ticker.d',
+    params: { instrument: 'BTC-PERP', rate: 1000 },
+    onData: (ticker) => console.log('BTC ticker:', ticker)
+  },
+  {
+    stream: 'ticker.d',
+    params: { instrument: 'ETH-PERP', rate: 1000 },
+    onData: (ticker) => console.log('ETH ticker:', ticker)
+  },
+  {
+    stream: 'trade',
+    params: { instrument: 'BTC-PERP', limit: 100 },
+    onData: (trades) => console.log('BTC trades:', trades)
+  }
+);
+
+// Unsubscribe from all
+ws.unsubscribe(...subscriptions);
+```
+
+## Advanced Features
+
+### Pause and Resume
+
+Temporarily pause all subscriptions:
+
+```javascript
+// Pause updates
+ws.pause();
+
+// Resume updates
+ws.resume();
+```
+
+### Dynamic Subscription Management
+
+```javascript
+class MarketDataManager {
+  constructor() {
+    this.ws = new WS({ url: 'wss://market-data.grvt.io/ws' });
+    this.subscriptions = new Map();
+  }
+
+  subscribeToInstrument(instrument) {
+    if (this.subscriptions.has(instrument)) {
+      return; // Already subscribed
+    }
+
+    const subscription = this.ws.subscribe({
+      stream: 'ticker.d',
+      params: { instrument, rate: 1000 },
+      onData: (ticker) => this.handleTicker(instrument, ticker),
+      onError: (error) => console.error(`Error for ${instrument}:`, error)
+    });
+
+    this.subscriptions.set(instrument, subscription);
+  }
+
+  unsubscribeFromInstrument(instrument) {
+    const subscription = this.subscriptions.get(instrument);
+    if (subscription) {
+      this.ws.unsubscribe(subscription);
+      this.subscriptions.delete(instrument);
+    }
+  }
+
+  handleTicker(instrument, ticker) {
+    console.log(`${instrument} ticker:`, ticker);
+  }
+
+  cleanup() {
+    this.ws.unsubscribe(...this.subscriptions.values());
+    this.ws.disconnect();
+  }
+}
+
+// Usage
+const manager = new MarketDataManager();
+manager.subscribeToInstrument('BTC-PERP');
+manager.subscribeToInstrument('ETH-PERP');
+
+// Later...
+manager.unsubscribeFromInstrument('ETH-PERP');
+manager.cleanup();
+```
+
+## Error Handling
+
+Handle WebSocket errors:
+
+```javascript
+const subscription = ws.subscribe({
+  stream: 'ticker.d',
+  params: { instrument: 'BTC-PERP', rate: 1000 },
+  onData: (ticker) => {
+    console.log('Ticker:', ticker);
+  },
+  onError: (error) => {
+    if (error.code === 1003) {
+      console.error('Malformed request');
+    } else if (error.code === 4001) {
+      console.error('Authentication failed');
+    } else {
+      console.error('Error:', error.message);
+    }
+  }
+});
+
+// Global error handler
+ws.onError((error) => {
+  console.error('WebSocket error:', error);
+  
+  // Implement custom error recovery
+  if (error.code === 4001) {
+    // Re-authenticate
+    ws.setParams({
+      api_key: getNewApiKey(),
+      signature: generateSignature(),
+      timestamp: Date.now().toString()
+    });
+  }
+});
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Connection Management">
+    Always handle reconnection gracefully:
+
+    ```javascript
+    const ws = new WS({
+      url: 'wss://market-data.grvt.io/ws',
+      reconnectStrategy: (retries) => {
+        if (retries > 10) {
+          return new Error('Max retries exceeded');
+        }
+        return Math.min(1000 * Math.pow(2, retries), 30000);
+      }
+    });
+    ```
+  </Step>
+  
+  <Step title="Subscription Cleanup">
+    Always unsubscribe when done:
+
+    ```javascript
+    const subscription = ws.subscribe({ /* ... */ });
+
+    // On component unmount or cleanup
+    ws.unsubscribe(subscription);
+    ```
+  </Step>
+  
+  <Step title="Rate Limiting">
+    Use appropriate update rates to avoid overwhelming your application:
+
+    ```javascript
+    // High frequency for critical data
+    ws.subscribe({
+      stream: 'ticker.d',
+      params: { instrument: 'BTC-PERP', rate: 100 } // 10 updates/sec
+    });
+
+    // Lower frequency for less critical data
+    ws.subscribe({
+      stream: 'ticker.d',
+      params: { instrument: 'ALT-PERP', rate: 1000 } // 1 update/sec
+    });
+    ```
+  </Step>
+  
+  <Step title="Error Recovery">
+    Implement robust error handling:
+
+    ```javascript
+    ws.onError((error) => {
+      // Log error
+      console.error('WS Error:', error);
+      
+      // Notify monitoring service
+      reportError(error);
+      
+      // Implement custom recovery logic
+      if (error.code === 4001) {
+        refreshAuthentication();
+      }
+    });
+    ```
+  </Step>
+</Steps>
+
+## Browser Support
+
+<Note>
+WebSocket functionality requires WebSocket support in your environment. Check browser compatibility at [caniuse.com/websockets](https://caniuse.com/websockets).
+</Note>
+
+For Node.js environments, you may need to install a WebSocket polyfill:
+
+```bash
+npm install ws
+```
+
+```javascript
+import WebSocket from 'ws';
+global.WebSocket = WebSocket;
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Market Data Guide" icon="chart-candlestick" href="/guides/market-data">
+    Learn about REST API endpoints for market data
+  </Card>
+  <Card title="Trading Guide" icon="chart-line" href="/guides/trading">
+    Explore trading operations and order management
+  </Card>
+</CardGroup>

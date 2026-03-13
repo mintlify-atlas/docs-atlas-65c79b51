@@ -1,0 +1,298 @@
+---
+title: Market Data Guide
+description: Learn how to fetch market data using the MDG (Market Data Gateway)
+---
+
+The Market Data Gateway (MDG) provides access to real-time and historical market data for all instruments on GRVT. This guide covers the most common use cases for market data retrieval.
+
+## Initialization
+
+Create an MDG instance to start fetching market data:
+
+```javascript
+import GRVT from '@grvt/client';
+
+const mdg = new GRVT.MDG({
+  host: 'https://market-data.grvt.io',
+  version: 'v1'
+});
+```
+
+<Note>
+MDG endpoints are public and do not require authentication.
+</Note>
+
+## Instruments
+
+### Get a Single Instrument
+
+Retrieve details for a specific instrument:
+
+```javascript
+const instrument = await mdg.instrument({
+  instrument: 'BTC-PERP'
+});
+
+console.log(instrument.result);
+```
+
+### Get All Instruments
+
+Fetch all available instruments:
+
+```javascript
+const allInstruments = await mdg.allInstruments({});
+
+console.log(allInstruments.result);
+```
+
+### Filter Instruments
+
+Query instruments with specific criteria:
+
+```javascript
+const instruments = await mdg.instruments({
+  base: ['BTC', 'ETH'],
+  kind: ['PERPETUAL']
+});
+
+console.log(instruments.result);
+```
+
+## Market Data Feeds
+
+### Order Book
+
+Get current order book levels:
+
+```javascript
+const orderBook = await mdg.orderBook({
+  instrument: 'BTC-PERP',
+  depth: 10
+});
+
+console.log('Bids:', orderBook.result.bids);
+console.log('Asks:', orderBook.result.asks);
+```
+
+### Ticker Data
+
+<Tabs>
+  <Tab title="Full Ticker">
+    Get comprehensive ticker information:
+
+    ```javascript
+    const ticker = await mdg.ticker({
+      instrument: 'BTC-PERP'
+    });
+
+    console.log('Last Price:', ticker.result.last_price);
+    console.log('24h Volume:', ticker.result.volume_24h);
+    console.log('Mark Price:', ticker.result.mark_price);
+    ```
+  </Tab>
+  <Tab title="Mini Ticker">
+    Get lightweight ticker data:
+
+    ```javascript
+    const miniTicker = await mdg.miniTicker({
+      instrument: 'BTC-PERP'
+    });
+
+    console.log('Last Price:', miniTicker.result.last_price);
+    console.log('24h Change:', miniTicker.result.price_change_24h);
+    ```
+  </Tab>
+</Tabs>
+
+### Recent Trades
+
+Fetch the most recent trades:
+
+```javascript
+const trade = await mdg.trade({
+  instrument: 'BTC-PERP',
+  limit: 100
+});
+
+console.log('Recent trades:', trade.result);
+```
+
+### Trade History
+
+Query historical trades with pagination:
+
+```javascript
+const history = await mdg.tradesHistory({
+  instrument: 'BTC-PERP',
+  limit: 500
+});
+
+console.log('Trade history:', history.result);
+```
+
+## Historical Data
+
+### Candlestick Data
+
+Get OHLCV candlestick data:
+
+```javascript
+const candles = await mdg.candlestick({
+  instrument: 'BTC-PERP',
+  interval: '1M',
+  limit: 100
+});
+
+candles.result.forEach(candle => {
+  console.log({
+    time: candle.event_time,
+    open: candle.open,
+    high: candle.high,
+    low: candle.low,
+    close: candle.close,
+    volume: candle.volume
+  });
+});
+```
+
+<Note>
+Available intervals: `1S`, `1M`, `3M`, `5M`, `15M`, `30M`, `1H`, `2H`, `4H`, `6H`, `8H`, `12H`, `1D`, `3D`, `1W`, `1MO`
+</Note>
+
+## Funding Rates
+
+### Current Funding Rate
+
+Get the current funding rate for perpetual contracts:
+
+```javascript
+const funding = await mdg.funding({
+  instrument: 'BTC-PERP'
+});
+
+console.log('Funding Rate:', funding.result.funding_rate);
+console.log('Next Funding Time:', funding.result.next_funding_time);
+```
+
+### Funding Rate Comparison
+
+<Tabs>
+  <Tab title="Live Comparison">
+    Compare live funding rates across venues:
+
+    ```javascript
+    const comparison = await mdg.liveFundingRateComparison({
+      instrument: 'BTC-PERP'
+    });
+
+    console.log(comparison.result);
+    ```
+  </Tab>
+  <Tab title="Historical Comparison">
+    Compare historical funding rates:
+
+    ```javascript
+    const historyComparison = await mdg.fundingHistoryComparison({
+      instrument: 'BTC-PERP',
+      start_time: '1609459200000000',
+      end_time: '1612137600000000'
+    });
+
+    console.log(historyComparison.result);
+    ```
+  </Tab>
+</Tabs>
+
+## Settlement Prices
+
+Get settlement price data:
+
+```javascript
+const settlement = await mdg.settlement({
+  instrument: 'BTC-27DEC24'
+});
+
+console.log('Settlement Price:', settlement.result.settlement_price);
+console.log('Settlement Time:', settlement.result.settlement_time);
+```
+
+## Margin Rules
+
+Query margin requirements for isolated margin:
+
+```javascript
+const marginRules = await mdg.marginRules({
+  instrument: 'BTC-PERP'
+});
+
+console.log('Initial Margin:', marginRules.result.initial_margin);
+console.log('Maintenance Margin:', marginRules.result.maintenance_margin);
+```
+
+## Error Handling
+
+All MDG methods return promises and handle errors automatically:
+
+```javascript
+try {
+  const ticker = await mdg.ticker({
+    instrument: 'INVALID-INSTRUMENT'
+  });
+} catch (error) {
+  console.error('Error:', error.message);
+  console.error('Status:', error.status);
+  console.error('Code:', error.code);
+}
+```
+
+## Advanced: Custom Axios Config
+
+Pass custom Axios configuration to any method:
+
+```javascript
+const ticker = await mdg.ticker(
+  { instrument: 'BTC-PERP' },
+  {
+    timeout: 5000,
+    headers: {
+      'Custom-Header': 'value'
+    }
+  }
+);
+```
+
+## Vault Data
+
+The MDG also provides access to vault performance metrics:
+
+```javascript
+// Get vault details
+const vaultDetail = await mdg.vaultDetail({
+  vault_ids: ['vault-1', 'vault-2']
+});
+
+// Get vault performance
+const vaultPerformance = await mdg.vaultPerformance({
+  vault_ids: ['vault-1'],
+  start_time: '1609459200000000',
+  end_time: '1612137600000000'
+});
+
+// Get vault performance trend
+const performanceTrend = await mdg.vaultPerformanceTrend({
+  vault_id: 'vault-1',
+  interval: '1D'
+});
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Trading Guide" icon="chart-line" href="/guides/trading">
+    Learn how to place orders and manage positions
+  </Card>
+  <Card title="WebSocket Guide" icon="signal-stream" href="/guides/websockets">
+    Stream real-time market data updates
+  </Card>
+</CardGroup>

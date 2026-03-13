@@ -1,0 +1,170 @@
+---
+title: "Introduction"
+description: "Node.js & JavaScript SDK for GRVT REST APIs & WebSockets"
+---
+
+# Welcome to GRVT JavaScript Client
+
+The official JavaScript/TypeScript SDK for interacting with GRVT's trading platform. Access market data, execute trades, and stream real-time data with comprehensive TypeScript support.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get started with GRVT in under 5 minutes
+  </Card>
+  <Card title="Market Data" icon="chart-line" href="/guides/market-data">
+    Fetch instruments, tickers, orderbook, and candlesticks
+  </Card>
+  <Card title="Trading" icon="arrow-right-arrow-left" href="/guides/trading">
+    Place orders, manage positions, and track your account
+  </Card>
+  <Card title="WebSocket Streams" icon="tower-broadcast" href="/guides/websockets">
+    Subscribe to real-time market and trading data
+  </Card>
+</CardGroup>
+
+## Key Features
+
+<AccordionGroup>
+  <Accordion title="Market Data API (MDG)" icon="chart-candlestick">
+    Access comprehensive market data including:
+    - Instrument metadata and filtering
+    - Real-time tickers and mini-tickers
+    - Orderbook levels and depth
+    - Trade history and settlement prices
+    - Funding rates and candlestick data
+    - Vault performance metrics
+  </Accordion>
+
+  <Accordion title="Trading API (TDG)" icon="arrow-trend-up">
+    Full trading functionality including:
+    - Order creation and management (limit, market, stop orders)
+    - Position tracking and margin management
+    - Account summaries and performance analytics
+    - Transfer and withdrawal operations
+    - Vault investment and redemption
+    - Builder authorization for delegated trading
+  </Accordion>
+
+  <Accordion title="WebSocket Streaming" icon="satellite-dish">
+    Real-time data streams for:
+    - Market data (tickers, orderbook, trades, candlesticks)
+    - Trading updates (orders, fills, positions)
+    - Account events (deposits, withdrawals, transfers)
+    - Auto-reconnection with configurable retry strategies
+  </Accordion>
+
+  <Accordion title="Full TypeScript Support" icon="code">
+    - Comprehensive type definitions for all API requests and responses
+    - 550+ auto-generated interfaces and enums
+    - IntelliSense support in modern IDEs
+    - Compile-time type safety
+  </Accordion>
+</AccordionGroup>
+
+## Installation
+
+<CodeGroup>
+
+```bash npm
+npm install @grvt/client
+```
+
+```bash yarn
+yarn add @grvt/client
+```
+
+```bash pnpm
+pnpm add @grvt/client
+```
+
+</CodeGroup>
+
+## Quick Example
+
+<Tabs>
+  <Tab title="Market Data">
+    ```typescript
+    import GRVT from '@grvt/client'
+
+    const mdg = new GRVT.MDG({
+      host: 'https://market-data.dev.gravitymarkets.io',
+      version: 'v1'
+    })
+
+    // Fetch ticker data
+    const ticker = await mdg.ticker({
+      instrument: 'BTC_USDT_Perp'
+    })
+
+    console.log(ticker)
+    ```
+  </Tab>
+
+  <Tab title="Trading">
+    ```typescript
+    import GRVT from '@grvt/client'
+
+    const tdg = new GRVT.TDG({
+      host: 'https://trade.dev.gravitymarkets.io',
+      version: 'v1'
+    })
+
+    // Create a limit order
+    const order = await tdg.createOrder({
+      instrument: 'BTC_USDT_Perp',
+      size: '0.1',
+      limit_price: '50000',
+      side: 'BUY',
+      time_in_force: 'GTC'
+    })
+
+    console.log(order)
+    ```
+  </Tab>
+
+  <Tab title="WebSocket">
+    ```typescript
+    import { WS } from '@grvt/client/ws'
+
+    const ws = new WS('wss://market-data.dev.gravitymarkets.io/ws')
+
+    // Subscribe to ticker updates
+    ws.ticker({
+      instrument: 'BTC_USDT_Perp',
+      onData: (data) => {
+        console.log('Ticker update:', data)
+      },
+      onError: (error) => {
+        console.error('Error:', error)
+      }
+    })
+    ```
+  </Tab>
+</Tabs>
+
+## Architecture
+
+The SDK is organized into three main components:
+
+- **MDG (Market Data Gateway)**: Read-only access to market data and vault analytics
+- **TDG (Trading Data Gateway)**: Authenticated trading operations and account management
+- **WS (WebSocket)**: Real-time streaming for both market data and trading events
+
+All API methods use schema mapping to convert between "full" (developer-friendly) and "lite" (wire-protocol) formats, ensuring type safety while optimizing network payloads.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation Guide" icon="download" href="/installation">
+    Detailed installation and setup instructions
+  </Card>
+  <Card title="Configuration" icon="gear" href="/concepts/configuration">
+    Learn how to configure the client for different environments
+  </Card>
+  <Card title="API Reference" icon="book" href="/api/mdg/overview">
+    Explore the complete API documentation
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/concepts/error-handling">
+    Understand error handling and best practices
+  </Card>
+</CardGroup>

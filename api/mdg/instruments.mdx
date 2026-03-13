@@ -1,0 +1,221 @@
+---
+title: Instrument Methods
+description: Query instrument information and metadata
+---
+
+Instrument methods provide access to tradable instruments on the GRVT platform, including perpetuals, futures, options, and spot pairs.
+
+## instrument
+
+Fetch a single instrument by its readable name.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#get-instrument)
+
+```typescript
+mdg.instrument(payload: IApiGetInstrumentRequest, config?: AxiosRequestConfig): Promise<IApiGetInstrumentResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiGetInstrumentRequest" required>
+  Request payload
+  
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name
+      
+      **Examples:**
+      - Perpetual: `ETH_USDT_Perp`
+      - Future: `BTC_USDT_Fut_20Oct23`
+      - Call Option: `ETH_USDT_Call_20Oct23_2800`
+      - Put Option: `ETH_USDT_Put_20Oct23_2800`
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IInstrumentDisplay">
+  The instrument matching the request
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.instrument({
+  instrument: 'BTC_USDT_Perp'
+})
+
+console.log('Instrument:', response.result)
+```
+
+---
+
+## instruments
+
+Fetch a list of instruments based on filters.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#get-instruments)
+
+```typescript
+mdg.instruments(payload: IApiGetFilteredInstrumentsRequest, config?: AxiosRequestConfig): Promise<IApiGetFilteredInstrumentsResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiGetFilteredInstrumentsRequest" required>
+  Request payload with filters
+  
+  <Expandable title="properties">
+    <ParamField path="kind" type="EKind[]">
+      Filter by instrument kind (e.g., `PERPETUAL`, `FUTURE`, `CALL`, `PUT`)
+      
+      If not provided, returns all kinds
+    </ParamField>
+    
+    <ParamField path="base" type="string[]">
+      Filter by base currency (e.g., `['BTC', 'ETH']`)
+      
+      If not provided, returns all bases
+    </ParamField>
+    
+    <ParamField path="quote" type="string[]">
+      Filter by quote currency (e.g., `['USDT', 'USDC']`)
+      
+      If not provided, returns all quotes
+    </ParamField>
+    
+    <ParamField path="is_active" type="boolean">
+      Request active instruments only
+    </ParamField>
+    
+    <ParamField path="limit" type="number" default="500">
+      Maximum number of results to return
+      
+      **Max:** 100,000
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IInstrumentDisplay[]">
+  Array of instruments matching the filters
+</ResponseField>
+
+### Example
+
+```typescript
+// Get all active BTC perpetuals
+const response = await mdg.instruments({
+  kind: ['PERPETUAL'],
+  base: ['BTC'],
+  is_active: true
+})
+
+console.log('Instruments:', response.result)
+```
+
+---
+
+## allInstruments
+
+Fetch all available instruments.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#get-all-instruments)
+
+```typescript
+mdg.allInstruments(payload: IApiGetAllInstrumentsRequest, config?: AxiosRequestConfig): Promise<IApiGetAllInstrumentsResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiGetAllInstrumentsRequest" required>
+  Request payload
+  
+  <Expandable title="properties">
+    <ParamField path="is_active" type="boolean">
+      Fetch only active instruments
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IInstrumentDisplay[]">
+  List of all instruments
+</ResponseField>
+
+### Example
+
+```typescript
+// Get all active instruments
+const response = await mdg.allInstruments({
+  is_active: true
+})
+
+console.log('Total instruments:', response.result.length)
+```
+
+---
+
+## marginRules
+
+Get margin rules for a specific instrument.
+
+```typescript
+mdg.marginRules(payload: IApiGetMarginRulesRequest, config?: AxiosRequestConfig): Promise<IApiGetMarginRulesResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiGetMarginRulesRequest" required>
+  Request payload
+  
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The instrument to query margin rules for
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+### Returns
+
+<ResponseField name="instrument" type="string">
+  The instrument name
+</ResponseField>
+
+<ResponseField name="max_position_size" type="string">
+  Maximum position size, expressed in base asset decimal units
+</ResponseField>
+
+<ResponseField name="risk_brackets" type="IRiskBracket[]">
+  List of risk brackets defining margin requirements at different notional tiers
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.marginRules({
+  instrument: 'BTC_USDT_Perp'
+})
+
+console.log('Max position size:', response.max_position_size)
+console.log('Risk brackets:', response.risk_brackets)
+```

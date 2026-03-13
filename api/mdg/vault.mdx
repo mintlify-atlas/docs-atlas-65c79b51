@@ -1,0 +1,369 @@
+---
+title: Vault Methods
+description: Query vault performance, risk metrics, and position data
+---
+
+Vault methods provide access to public vault information including asset exposure, positions, performance metrics, and risk analytics.
+
+## vaultAssetExposure
+
+Retrieve asset exposure data for a vault over time.
+
+```typescript
+mdg.vaultAssetExposure(payload: IApiTimedVaultAssetExposureRequest, config?: AxiosRequestConfig): Promise<IApiTimedAssetExposureResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiTimedVaultAssetExposureRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_id" type="string" required>
+      The unique identifier for the vault
+    </ParamField>
+    
+    <ParamField path="is_gross_exposure" type="boolean">
+      Whether the exposure is gross or net
+    </ParamField>
+    
+    <ParamField path="time_interval" type="ETimeInterval">
+      The time interval to filter by
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time to filter by
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time to filter by
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="ITimedAssetExposureSummary[]">
+  List of asset exposures, ranked by gross/net exposure
+</ResponseField>
+
+<ResponseField name="next" type="string">
+  Cursor to fetch the next page of results
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultAssetExposure({
+  vault_id: 'vault_123',
+  is_gross_exposure: true,
+  time_interval: 'DAILY'
+})
+
+console.log('Asset exposure:', response.result)
+```
+
+---
+
+## snapVaultPosition
+
+Query the latest vault position snapshot.
+
+```typescript
+mdg.snapVaultPosition(payload: IApiQuerySnapVaultPositionRequest, config?: AxiosRequestConfig): Promise<IApiQuerySnapVaultPositionResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiQuerySnapVaultPositionRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_id" type="string" required>
+      The unique identifier for the vault
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="event_time" type="string">
+  Time at which the snapshot was taken (unix nanoseconds)
+</ResponseField>
+
+<ResponseField name="positions" type="IPositionSummary[]">
+  List of positions owned by this vault
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.snapVaultPosition({
+  vault_id: 'vault_123'
+})
+
+console.log('Event time:', response.event_time)
+console.log('Positions:', response.positions)
+```
+
+---
+
+## vaultDetail
+
+Fetch detailed information for one or more vaults.
+
+```typescript
+mdg.vaultDetail(payload: IApiBatchQueryVaultDetailRequest, config?: AxiosRequestConfig): Promise<IApiBatchQueryVaultDetailResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiBatchQueryVaultDetailRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_i_ds" type="string[]" required>
+      List of vault IDs to fetch details for
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IApiVaultDetail[]">
+  List of vault details
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultDetail({
+  vault_i_ds: ['vault_123', 'vault_456']
+})
+
+console.log('Vault details:', response.result)
+```
+
+---
+
+## vaultPerformance
+
+Retrieve performance metrics for one or more vaults.
+
+```typescript
+mdg.vaultPerformance(payload: IApiBatchQueryVaultPerformanceRequest, config?: AxiosRequestConfig): Promise<IApiBatchQueryVaultPerformanceResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiBatchQueryVaultPerformanceRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_i_ds" type="string[]" required>
+      List of vault IDs to filter by
+    </ParamField>
+    
+    <ParamField path="use_annualized_returns" type="boolean">
+      Whether to use annualized yield for returns
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IApiVaultPerformance[]">
+  List of vault performance metrics
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultPerformance({
+  vault_i_ds: ['vault_123'],
+  use_annualized_returns: true
+})
+
+console.log('Performance:', response.result)
+```
+
+---
+
+## vaultPerformanceTrend
+
+Retrieve performance trend data for a vault over time.
+
+```typescript
+mdg.vaultPerformanceTrend(payload: IApiQueryVaultPerformanceTrendRequest, config?: AxiosRequestConfig): Promise<IApiQueryVaultPerformanceTrendResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiQueryVaultPerformanceTrendRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_id" type="string" required>
+      The unique identifier for the vault
+    </ParamField>
+    
+    <ParamField path="time_interval" type="ETimeInterval">
+      Time interval to filter by
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time to filter by
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time to filter by
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IApiVaultPerformanceTrend[]">
+  List of performance trend data points
+</ResponseField>
+
+<ResponseField name="next" type="string">
+  Cursor for next page of results
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultPerformanceTrend({
+  vault_id: 'vault_123',
+  time_interval: 'DAILY'
+})
+
+console.log('Performance trend:', response.result)
+```
+
+---
+
+## vaultRiskMetric
+
+Retrieve risk metrics for one or more vaults.
+
+```typescript
+mdg.vaultRiskMetric(payload: IApiBatchQueryVaultRiskMetricRequest, config?: AxiosRequestConfig): Promise<IApiBatchQueryVaultRiskMetricResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiBatchQueryVaultRiskMetricRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_i_ds" type="string[]" required>
+      List of vault IDs to filter by
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IVaultRiskMetric[]">
+  List of vault risk metrics
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultRiskMetric({
+  vault_i_ds: ['vault_123', 'vault_456']
+})
+
+console.log('Risk metrics:', response.result)
+```
+
+---
+
+## vaultSummaryHistory
+
+Retrieve historical vault summary data.
+
+```typescript
+mdg.vaultSummaryHistory(payload: IApiQueryVaultSummaryHistoryRequest, config?: AxiosRequestConfig): Promise<IApiQueryVaultSummaryHistoryResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiQueryVaultSummaryHistoryRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_id" type="string" required>
+      The vault ID to filter by
+    </ParamField>
+    
+    <ParamField path="time_interval" type="ETimeInterval">
+      Time interval to filter by
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time to filter by
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time to filter by
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IApiVaultSummary[]">
+  List of vault summaries
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultSummaryHistory({
+  vault_id: 'vault_123',
+  time_interval: 'HOURLY',
+  start_time: '1700000000000000000',
+  end_time: '1700086400000000000'
+})
+
+console.log('Vault history:', response.result)
+```
+
+---
+
+## vaultSubAccountSummaryHistory
+
+Retrieve sub-account summary history for a vault.
+
+```typescript
+mdg.vaultSubAccountSummaryHistory(payload: IApiQueryListVaultSubAccountSummaryRequest, config?: AxiosRequestConfig): Promise<IApiQueryListVaultSubAccountSummaryResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiQueryListVaultSubAccountSummaryRequest" required>
+  <Expandable title="properties">
+    <ParamField path="vault_id" type="string" required>
+      The unique identifier of the vault
+    </ParamField>
+    
+    <ParamField path="time_interval" type="ETimeInterval">
+      Time interval to filter by
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time to filter by
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time to filter by
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IApiVaultSubAccountSummary[]">
+  List of sub-account summaries
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.vaultSubAccountSummaryHistory({
+  vault_id: 'vault_123',
+  time_interval: 'DAILY'
+})
+
+console.log('Sub-account summaries:', response.result)
+```

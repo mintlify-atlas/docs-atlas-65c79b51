@@ -1,0 +1,548 @@
+---
+title: Market Data Methods
+description: Access real-time and historical market data
+---
+
+Market data methods provide access to tickers, orderbooks, trades, candlesticks, funding rates, and settlement prices.
+
+<Warning>
+  Do not poll these endpoints repeatedly. Use WebSocket subscriptions for real-time data.
+</Warning>
+
+## ticker
+
+Retrieve a single ticker value for an instrument.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#ticker)
+
+```typescript
+mdg.ticker(payload: IApiTickerRequest, config?: AxiosRequestConfig): Promise<IApiTickerResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiTickerRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name (e.g., `BTC_USDT_Perp`)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="ITicker">
+  The ticker data for the requested instrument
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.ticker({
+  instrument: 'BTC_USDT_Perp'
+})
+
+console.log('Ticker:', response.result)
+```
+
+---
+
+## miniTicker
+
+Retrieve a mini ticker (lightweight ticker data) for an instrument.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#mini-ticker)
+
+```typescript
+mdg.miniTicker(payload: IApiMiniTickerRequest, config?: AxiosRequestConfig): Promise<IApiMiniTickerResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiMiniTickerRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name (e.g., `ETH_USDT_Perp`)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IMiniTicker">
+  The mini ticker matching the request
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.miniTicker({
+  instrument: 'ETH_USDT_Perp'
+})
+
+console.log('Mini Ticker:', response.result)
+```
+
+---
+
+## orderBook
+
+Retrieve aggregated orderbook levels for an instrument.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#orderbook)
+
+```typescript
+mdg.orderBook(payload: IApiOrderbookLevelsRequest, config?: AxiosRequestConfig): Promise<IApiOrderbookLevelsResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiOrderbookLevelsRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name
+    </ParamField>
+    
+    <ParamField path="depth" type="number">
+      Depth of the orderbook to retrieve
+      
+      **Options:** `10`, `50`, `100`, `500`
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IOrderbookLevels">
+  The orderbook levels for the requested instrument
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.orderBook({
+  instrument: 'BTC_USDT_Perp',
+  depth: 10
+})
+
+console.log('Bids:', response.result.bids)
+console.log('Asks:', response.result.asks)
+```
+
+---
+
+## trade
+
+Retrieve the most recent trades for an instrument.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#trade_1)
+
+```typescript
+mdg.trade(payload: IApiTradeRequest, config?: AxiosRequestConfig): Promise<IApiTradeResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiTradeRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name
+    </ParamField>
+    
+    <ParamField path="limit" type="number" default="500">
+      Maximum number of trades to return
+      
+      **Max:** 1,000
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="ITrade[]">
+  Array of recent trades
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.trade({
+  instrument: 'BTC_USDT_Perp',
+  limit: 100
+})
+
+console.log('Recent trades:', response.result)
+```
+
+---
+
+## tradesHistory
+
+Perform historical lookup of public trades.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#trade-history)
+
+**Data Retention:** 3 months
+
+```typescript
+mdg.tradesHistory(payload: IApiTradeHistoryRequest, config?: AxiosRequestConfig): Promise<IApiTradeHistoryResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiTradeHistoryRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number" default="500">
+      Maximum number of trades to return
+      
+      **Max:** 1,000
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="ITrade[]">
+  Array of historical trades
+</ResponseField>
+
+<ResponseField name="next" type="string">
+  Cursor for the next page of results
+</ResponseField>
+
+### Pagination
+
+Pagination works in reverse chronological order:
+1. Starts from `end_time` (or most recent if not set)
+2. Returns up to `limit` records
+3. Use the `next` cursor to fetch the next page
+4. Continues until `start_time` is reached
+
+### Example
+
+```typescript
+const response = await mdg.tradesHistory({
+  instrument: 'BTC_USDT_Perp',
+  start_time: '1700000000000000000',
+  end_time: '1700086400000000000',
+  limit: 500
+})
+
+console.log('Trades:', response.result)
+if (response.next) {
+  console.log('More results available')
+}
+```
+
+---
+
+## candlestick
+
+Retrieve candlestick (kline) data for an instrument.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#candlestick)
+
+```typescript
+mdg.candlestick(payload: IApiCandlestickRequest, config?: AxiosRequestConfig): Promise<IApiCandlestickResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiCandlestickRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name
+    </ParamField>
+    
+    <ParamField path="interval" type="ECandlestickInterval" required>
+      Candlestick interval (e.g., `1m`, `5m`, `15m`, `1h`, `4h`, `1d`)
+    </ParamField>
+    
+    <ParamField path="type" type="ECandlestickType" required>
+      Type of candlestick data
+      
+      **Note:** For spot instruments, only `trade` and `mid` are available
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number" default="500">
+      Maximum number of candlesticks to return
+      
+      **Max:** 1,000
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="ICandlestick[]">
+  Array of candlestick data
+</ResponseField>
+
+<ResponseField name="next" type="string">
+  Cursor for the next page of results
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.candlestick({
+  instrument: 'BTC_USDT_Perp',
+  interval: '1h',
+  type: 'TRADE',
+  limit: 100
+})
+
+console.log('Candlesticks:', response.result)
+```
+
+---
+
+## funding
+
+Lookup historical funding rates for a perpetual future.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#funding-rate)
+
+```typescript
+mdg.funding(payload: IApiFundingRateRequest, config?: AxiosRequestConfig): Promise<IApiFundingRateResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiFundingRateRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The readable instrument name (must be a perpetual)
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number" default="500">
+      Maximum number of funding rates to return
+      
+      **Max:** 1,000
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+    
+    <ParamField path="agg_type" type="EFundingRateAggregationType">
+      Aggregation method for historical funding rates
+      
+      Defaults to instrument-specific funding interval
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IApiFundingRate[]">
+  Array of funding rate data
+</ResponseField>
+
+<ResponseField name="next" type="string">
+  Cursor for the next page of results
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.funding({
+  instrument: 'BTC_USDT_Perp',
+  limit: 100
+})
+
+console.log('Funding rates:', response.result)
+```
+
+---
+
+## settlement
+
+Lookup historical settlement prices for various pairs.
+
+**Reference:** [API Docs](https://api-docs.grvt.io/market_data_api/#settlement-price)
+
+```typescript
+mdg.settlement(payload: IApiSettlementPriceRequest, config?: AxiosRequestConfig): Promise<IApiSettlementPriceResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiSettlementPriceRequest" required>
+  <Expandable title="properties">
+    <ParamField path="base" type="string">
+      The base currency to filter by
+    </ParamField>
+    
+    <ParamField path="quote" type="string">
+      The quote currency to filter by
+    </ParamField>
+    
+    <ParamField path="start_time" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="end_time" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number" default="500">
+      Maximum number of settlement prices to return
+      
+      **Max:** 1,000
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="result" type="IAPISettlementPrice[]">
+  Array of settlement price data
+</ResponseField>
+
+<ResponseField name="next" type="string">
+  Cursor for the next page of results
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.settlement({
+  base: 'BTC',
+  quote: 'USDT',
+  limit: 50
+})
+
+console.log('Settlement prices:', response.result)
+```
+
+---
+
+## liveFundingRateComparison
+
+Get live funding rate comparison across all GRVT instruments.
+
+```typescript
+mdg.liveFundingRateComparison(payload: IApiLiveFundingRateComparisonRequest, config?: AxiosRequestConfig): Promise<IApiLiveFundingRateComparisonResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiLiveFundingRateComparisonRequest" required>
+  <Expandable title="properties">
+    <ParamField path="agg_type" type="EFundingRateAggregationType">
+      Aggregation method
+      
+      Defaults to instrument-specific funding interval
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="entries" type="ILiveFundingRateComparisonEntry[]">
+  Live funding rate comparison for all GRVT instruments
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.liveFundingRateComparison({})
+
+console.log('Live funding rates:', response.entries)
+```
+
+---
+
+## fundingHistoryComparison
+
+Get historical funding rate comparison for a specific instrument.
+
+```typescript
+mdg.fundingHistoryComparison(payload: IApiFundingHistoryComparisonRequest, config?: AxiosRequestConfig): Promise<IApiFundingHistoryComparisonResponse>
+```
+
+### Parameters
+
+<ParamField path="payload" type="IApiFundingHistoryComparisonRequest" required>
+  <Expandable title="properties">
+    <ParamField path="instrument" type="string" required>
+      The instrument to query
+    </ParamField>
+    
+    <ParamField path="agg_type" type="EFundingRateAggregationType">
+      Aggregation method
+      
+      Defaults to instrument-specific funding interval
+    </ParamField>
+    
+    <ParamField path="num_intervals" type="number">
+      Number of intervals to query (`10`, `20`, or `40`)
+      
+      **Examples:**
+      - `FUNDING_INTERVAL` + `40` for 4h-funding = 160 hours
+      - `ONE_HOURLY` + `10` = 10 hours
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="instrument" type="string">
+  The queried instrument
+</ResponseField>
+
+<ResponseField name="entries" type="IFundingHistoryComparisonEntry[]">
+  Historical funding rate comparison
+</ResponseField>
+
+### Example
+
+```typescript
+const response = await mdg.fundingHistoryComparison({
+  instrument: 'BTC_USDT_Perp',
+  num_intervals: 40
+})
+
+console.log('Funding history:', response.entries)
+```

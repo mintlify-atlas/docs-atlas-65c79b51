@@ -1,0 +1,633 @@
+---
+title: "Account Operations"
+description: "Methods for account summaries, history, and performance metrics"
+---
+
+The TDG class provides comprehensive account management functionality including account summaries, transaction history, fill history, and performance analytics.
+
+## subAccountSummary
+
+Get a summary of a trading sub-account including balances, positions, and margin information.
+
+**Reference:** [GRVT API - Sub Account Summary](https://api-docs.grvt.io/trading_api/#sub-account-summary)
+
+```typescript
+const summary = await tdg.subAccountSummary(payload, config?);
+```
+
+<ParamField path="payload" type="IApiSubAccountSummaryRequest" required>
+  The sub-account summary request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiSubAccountSummaryResponse">
+  Sub-account summary including equity, available balance, margin usage, and positions
+</ResponseField>
+
+### Example
+
+```typescript
+const summary = await tdg.subAccountSummary({
+  subAccountId: '0x123...'
+});
+
+console.log('Total Equity:', summary.result.totalEquity);
+console.log('Available Balance:', summary.result.availableBalance);
+console.log('Margin Usage:', summary.result.marginUsage);
+```
+
+---
+
+## subAccountSummaryHistory
+
+Get historical snapshots of sub-account summaries.
+
+```typescript
+const history = await tdg.subAccountSummaryHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryListSubAccountSummaryRequest" required>
+  The sub-account summary history request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryListSubAccountSummaryResponse">
+  Historical sub-account summaries with pagination
+</ResponseField>
+
+---
+
+## subAccountHistory
+
+Get transaction history for a sub-account.
+
+**Reference:** [GRVT API - Sub Account History](https://api-docs.grvt.io/trading_api/#sub-account-history)
+
+```typescript
+const history = await tdg.subAccountHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiSubAccountHistoryRequest" required>
+  The sub-account history request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="transactionTypes" type="ETransactionType[]">
+      Filter by transaction types (TRADE, FUNDING, TRANSFER, etc.)
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiSubAccountHistoryResponse">
+  Transaction history with pagination
+</ResponseField>
+
+### Example
+
+```typescript
+// Get all transactions
+const history = await tdg.subAccountHistory({
+  subAccountId: '0x123...'
+});
+
+// Get only trade transactions
+const trades = await tdg.subAccountHistory({
+  subAccountId: '0x123...',
+  transactionTypes: ['TRADE']
+});
+```
+
+---
+
+## fillHistory
+
+Get trade fill history for a sub-account.
+
+**Reference:** [GRVT API - Trade History](https://api-docs.grvt.io/market_data_api/#trade-history)
+
+```typescript
+const fills = await tdg.fillHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiFillHistoryRequest" required>
+  The fill history request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="instrument" type="string">
+      Filter by instrument
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiFillHistoryResponse">
+  Fill history with pagination
+</ResponseField>
+
+---
+
+## fundingAccountSummary
+
+Get summary of the funding (main) account.
+
+**Reference:** [GRVT API - Funding Account Summary](https://api-docs.grvt.io/trading_api/#funding-account-summary)
+
+```typescript
+const summary = await tdg.fundingAccountSummary(config?);
+```
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiFundingAccountSummaryResponse">
+  Funding account summary including spot balances and total equity
+</ResponseField>
+
+---
+
+## fundingAccountSummaryHistory
+
+Get historical snapshots of funding account summaries.
+
+```typescript
+const history = await tdg.fundingAccountSummaryHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryListFundingAccountSummaryRequest" required>
+  The funding account summary history request
+  
+  <Expandable title="properties">
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryListFundingAccountSummaryResponse">
+  Historical funding account summaries
+</ResponseField>
+
+---
+
+## aggregatedAccountSummary
+
+Get aggregated summary of the main account and all sub-accounts.
+
+**Reference:** [GRVT API - Aggregated Account Summary](https://api-docs.grvt.io/trading_api/#aggregated-account-summary)
+
+```typescript
+const summary = await tdg.aggregatedAccountSummary(config?);
+```
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiAggregatedAccountSummaryResponse">
+  Aggregated account summary including total equity across all accounts, spot balances, and vault investments
+</ResponseField>
+
+### Example
+
+```typescript
+const summary = await tdg.aggregatedAccountSummary();
+
+console.log('Total Equity (USD):', summary.result.totalEquity);
+console.log('Sub-Account Equity:', summary.result.totalSubAccountEquity);
+console.log('Vault Investments:', summary.result.totalVaultInvestmentsBalance);
+```
+
+---
+
+## tradingPerformance
+
+Get trading performance metrics for a sub-account.
+
+```typescript
+const performance = await tdg.tradingPerformance(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryTradingPerformanceRequest" required>
+  The trading performance request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryTradingPerformanceResponse">
+  Trading performance metrics including PnL, win rate, and returns
+</ResponseField>
+
+---
+
+## tradingPerformanceTrend
+
+Get trading performance trend over time.
+
+```typescript
+const trend = await tdg.tradingPerformanceTrend(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryTradingPerformanceTrendRequest" required>
+  The trading performance trend request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="interval" type="ETimeInterval" required>
+      Time interval for data points (HOUR, DAY, WEEK, etc.)
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryTradingPerformanceTrendResponse">
+  Time series of performance metrics
+</ResponseField>
+
+---
+
+## tradingPerformanceSummary
+
+Get summarized trading performance statistics.
+
+```typescript
+const summary = await tdg.tradingPerformanceSummary(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryTradingPerformanceSummaryRequest" required>
+  The trading performance summary request
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryTradingPerformanceSummaryResponse">
+  Performance summary statistics
+</ResponseField>
+
+---
+
+## accountPerformance
+
+Get account-level performance metrics.
+
+```typescript
+const performance = await tdg.accountPerformance(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryAccountPerformanceRequest" required>
+  The account performance request
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryAccountPerformanceResponse">
+  Account performance metrics
+</ResponseField>
+
+---
+
+## accountPerformanceTrend
+
+Get account performance trend over time.
+
+```typescript
+const trend = await tdg.accountPerformanceTrend(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryAccountPerformanceTrendRequest" required>
+  The account performance trend request
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryAccountPerformanceTrendResponse">
+  Time series of account performance
+</ResponseField>
+
+---
+
+## accountTodayPerformance
+
+Get today's account performance.
+
+```typescript
+const performance = await tdg.accountTodayPerformance(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryAccountTodayPerformanceRequest" required>
+  The today performance request
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryAccountTodayPerformanceResponse">
+  Today's performance metrics
+</ResponseField>
+
+---
+
+## accountDailyPerformance
+
+Get daily account performance history.
+
+```typescript
+const performance = await tdg.accountDailyPerformance(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryAccountDailyPerformanceRequest" required>
+  The daily performance request
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryAccountDailyPerformanceResponse">
+  Daily performance history
+</ResponseField>
+
+---
+
+## subAccountDailyPerformance
+
+Get daily sub-account performance history.
+
+```typescript
+const performance = await tdg.subAccountDailyPerformance(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQuerySubAccountDailyPerformanceRequest" required>
+  The sub-account daily performance request
+</ParamField>
+
+<ResponseField name="result" type="IApiQuerySubAccountDailyPerformanceResponse">
+  Sub-account daily performance history
+</ResponseField>
+
+---
+
+## subAccountTodayPerformance
+
+Get today's sub-account performance.
+
+```typescript
+const performance = await tdg.subAccountTodayPerformance(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQuerySubAccountTodayPerformanceRequest" required>
+  The today performance request
+</ParamField>
+
+<ResponseField name="result" type="IApiQuerySubAccountTodayPerformanceResponse">
+  Today's sub-account performance
+</ResponseField>
+
+---
+
+## subAccountRiskMetric
+
+Get risk metrics for a trading sub-account.
+
+```typescript
+const metrics = await tdg.subAccountRiskMetric(payload, config?);
+```
+
+<ParamField path="payload" type="IApiQueryTradingAccountRiskMetricRequest" required>
+  The risk metric request
+</ParamField>
+
+<ResponseField name="result" type="IApiQueryTradingAccountRiskMetricResponse">
+  Risk metrics including VaR, max drawdown, and volatility
+</ResponseField>
+
+---
+
+## assetExposure
+
+Get asset exposure information over time.
+
+```typescript
+const exposure = await tdg.assetExposure(payload, config?);
+```
+
+<ParamField path="payload" type="IApiTimedAssetExposureRequest" required>
+  The asset exposure request
+</ParamField>
+
+<ResponseField name="result" type="IApiTimedAssetExposureResponse">
+  Time series of asset exposure data
+</ResponseField>
+
+---
+
+## socializedLossStatus
+
+Get the status of socialized loss events.
+
+```typescript
+const status = await tdg.socializedLossStatus(config?);
+```
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiSocializedLossStatusResponse">
+  Socialized loss status information
+</ResponseField>
+
+---
+
+## Builder APIs
+
+Methods for authorized builder operations.
+
+### authorizeBuilder
+
+Authorize a builder to execute trades on behalf of the main account.
+
+```typescript
+const result = await tdg.authorizeBuilder(payload, config?);
+```
+
+<ParamField path="payload" type="IApiAuthorizeBuilderRequest" required>
+  The authorize builder request
+  
+  <Expandable title="properties">
+    <ParamField path="mainAccountId" type="string" required>
+      The main account ID granting authorization
+    </ParamField>
+    
+    <ParamField path="builderAccountId" type="string" required>
+      The builder's main account ID
+    </ParamField>
+    
+    <ParamField path="maxFuturesFeeRate" type="string" required>
+      Maximum fee rate for futures trades (e.g., '0.001' for 0.001%)
+    </ParamField>
+    
+    <ParamField path="maxSpotFeeRate" type="string" required>
+      Maximum fee rate for spot trades
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IAckResponse">
+  Acknowledgment of the authorization
+</ResponseField>
+
+---
+
+### getAuthorizedBuilders
+
+Get list of authorized builders for the account.
+
+```typescript
+const builders = await tdg.getAuthorizedBuilders(config?);
+```
+
+<ResponseField name="result" type="IApiGetAuthorizedBuildersResponse">
+  List of authorized builders with their fee limits
+</ResponseField>
+
+---
+
+### builderFillHistory
+
+Get fill history for a builder's trades.
+
+```typescript
+const history = await tdg.builderFillHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiBuilderFillHistoryRequest" required>
+  The builder fill history request
+  
+  <Expandable title="properties">
+    <ParamField path="builderMainAccountId" type="string" required>
+      The builder's main account ID
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiBuilderFillHistoryResponse">
+  Builder fill history with pagination
+</ResponseField>
+
+---
+
+## Related Resources
+
+- [Position Management](/api/tdg/positions)
+- [Transfers](/api/tdg/transfers)
+- [GRVT Trading API Documentation](https://api-docs.grvt.io/trading_api/)

@@ -1,0 +1,477 @@
+---
+title: "Order Management"
+description: "Methods for creating, canceling, and querying orders"
+---
+
+The TDG class provides comprehensive order management functionality including creating orders, bulk operations, cancellations, and order history queries.
+
+## createOrder
+
+Create a new order on the GRVT exchange.
+
+**Reference:** [GRVT API - Create Order](https://api-docs.grvt.io/trading_api/#create-order)
+
+```typescript
+const order = await tdg.createOrder(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCreateOrderRequest" required>
+  The order creation request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID placing the order
+    </ParamField>
+    
+    <ParamField path="instrument" type="string" required>
+      The instrument to trade (e.g., `BTC_USDT_Perp`)
+    </ParamField>
+    
+    <ParamField path="isBuy" type="boolean" required>
+      True for buy orders, false for sell orders
+    </ParamField>
+    
+    <ParamField path="size" type="string" required>
+      Order size in base currency units
+    </ParamField>
+    
+    <ParamField path="limitPrice" type="string">
+      Limit price for limit orders
+    </ParamField>
+    
+    <ParamField path="timeInForce" type="ETimeInForce">
+      Time in force (GTC, IOC, FOK, etc.)
+    </ParamField>
+    
+    <ParamField path="postOnly" type="boolean">
+      If true, order will only be placed if it adds liquidity
+    </ParamField>
+    
+    <ParamField path="reduceOnly" type="boolean">
+      If true, order can only reduce position size
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiCreateOrderResponse">
+  The created order details
+</ResponseField>
+
+### Example
+
+```typescript
+const order = await tdg.createOrder({
+  subAccountId: '0x123...',
+  instrument: 'BTC_USDT_Perp',
+  isBuy: true,
+  size: '0.1',
+  limitPrice: '50000',
+  timeInForce: 'GTC',
+  postOnly: false,
+  reduceOnly: false
+});
+
+console.log('Order ID:', order.result.orderId);
+```
+
+---
+
+## createBulkOrders
+
+Create multiple orders simultaneously. Supports One-Cancels-Other (OCO) and One-Sends-Other (OSO) order types.
+
+```typescript
+const bulkOrders = await tdg.createBulkOrders(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCreateBulkOrdersRequest" required>
+  The bulk order creation request
+  
+  <Expandable title="properties">
+    <ParamField path="orders" type="IOrder[]" required>
+      Array of orders to create. For OCO (TP/SL pair), send exactly 2 orders. For OSO, send one main order and one contingent order.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiCreateBulkOrdersResponse">
+  Array of created orders in the same order as requested
+</ResponseField>
+
+---
+
+## bulkOrders
+
+Perform bulk order operations including creates, cancels, and replacements.
+
+```typescript
+const result = await tdg.bulkOrders(payload, config?);
+```
+
+<ParamField path="payload" type="IApiBulkOrdersRequest" required>
+  The bulk orders request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID performing the operations
+    </ParamField>
+    
+    <ParamField path="orders" type="IOrder[]">
+      Orders to create or replace (up to 20 orders)
+    </ParamField>
+    
+    <ParamField path="orderIDs" type="string[]">
+      Order IDs to cancel or replace (up to 20 IDs)
+    </ParamField>
+    
+    <ParamField path="clientOrderIDs" type="string[]">
+      Client order IDs to cancel or replace (up to 20 IDs)
+    </ParamField>
+    
+    <ParamField path="timeToLiveMs" type="string">
+      Time-to-live in milliseconds for cancellations (max 5000ms)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiBulkOrdersResponse">
+  Contains created/replaced orders and cancellation acknowledgments
+</ResponseField>
+
+---
+
+## cancelOrder
+
+Cancel a single order by order ID or client order ID.
+
+**Reference:** [GRVT API - Cancel Order](https://api-docs.grvt.io/trading_api/#cancel-order)
+
+```typescript
+const canceledOrder = await tdg.cancelOrder(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCancelOrderRequest" required>
+  The order cancellation request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID canceling the order
+    </ParamField>
+    
+    <ParamField path="orderId" type="string">
+      The order ID to cancel (provide either orderId or clientOrderId)
+    </ParamField>
+    
+    <ParamField path="clientOrderId" type="string">
+      The client order ID to cancel (provide either orderId or clientOrderId)
+    </ParamField>
+    
+    <ParamField path="timeToLiveMs" type="string">
+      Time-to-live in milliseconds for the cancellation (max 5000ms)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiCancelOrderResponse">
+  The canceled order details
+</ResponseField>
+
+### Example
+
+```typescript
+// Cancel by order ID
+const result = await tdg.cancelOrder({
+  subAccountId: '0x123...',
+  orderId: 'order_123'
+});
+
+// Cancel by client order ID
+const result = await tdg.cancelOrder({
+  subAccountId: '0x123...',
+  clientOrderId: 'my_order_1'
+});
+```
+
+---
+
+## cancelAllOrders
+
+Cancel all open orders for a sub-account, with optional filters.
+
+**Reference:** [GRVT API - Cancel All Orders](https://api-docs.grvt.io/trading_api/#cancel-all-orders)
+
+```typescript
+const result = await tdg.cancelAllOrders(payload, config?);
+```
+
+<ParamField path="payload" type="IApiCancelAllOrdersRequest" required>
+  The cancel all orders request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID canceling all orders
+    </ParamField>
+    
+    <ParamField path="kind" type="EKind[]">
+      Filter by instrument kind (PERPETUAL, FUTURE, CALL, PUT)
+    </ParamField>
+    
+    <ParamField path="base" type="string[]">
+      Filter by base currency
+    </ParamField>
+    
+    <ParamField path="quote" type="string[]">
+      Filter by quote currency
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiCancelAllOrdersResponse">
+  The number of orders canceled
+</ResponseField>
+
+### Example
+
+```typescript
+// Cancel all orders
+const result = await tdg.cancelAllOrders({
+  subAccountId: '0x123...'
+});
+
+console.log(`Canceled ${result.result} orders`);
+
+// Cancel only BTC perpetual orders
+const result = await tdg.cancelAllOrders({
+  subAccountId: '0x123...',
+  kind: ['PERPETUAL'],
+  base: ['BTC']
+});
+```
+
+---
+
+## order
+
+Get details of a specific order.
+
+**Reference:** [GRVT API - Get Order](https://api-docs.grvt.io/trading_api/#get-order)
+
+```typescript
+const orderDetails = await tdg.order(payload, config?);
+```
+
+<ParamField path="payload" type="IApiGetOrderRequest" required>
+  The get order request
+  
+  <Expandable title="properties">
+    <ParamField path="orderId" type="string">
+      The order ID to retrieve
+    </ParamField>
+    
+    <ParamField path="clientOrderId" type="string">
+      The client order ID to retrieve
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiGetOrderResponse">
+  The order details
+</ResponseField>
+
+---
+
+## openOrders
+
+Get all open orders for a sub-account.
+
+**Reference:** [GRVT API - Open Orders](https://api-docs.grvt.io/trading_api/#open-orders)
+
+```typescript
+const openOrders = await tdg.openOrders(payload, config?);
+```
+
+<ParamField path="payload" type="IApiOpenOrdersRequest" required>
+  The open orders request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="kind" type="EKind[]">
+      Filter by instrument kind
+    </ParamField>
+    
+    <ParamField path="base" type="string[]">
+      Filter by base currency
+    </ParamField>
+    
+    <ParamField path="quote" type="string[]">
+      Filter by quote currency
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiOpenOrdersResponse">
+  Array of open orders
+</ResponseField>
+
+### Example
+
+```typescript
+const openOrders = await tdg.openOrders({
+  subAccountId: '0x123...'
+});
+
+console.log('Open orders:', openOrders.result.length);
+```
+
+---
+
+## orderHistory
+
+Get order history for a sub-account with pagination support.
+
+**Reference:** [GRVT API - Order History](https://api-docs.grvt.io/trading_api/#order-history)
+
+```typescript
+const history = await tdg.orderHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiOrderHistoryRequest" required>
+  The order history request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records to return (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor from previous response
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiOrderHistoryResponse">
+  Order history results with pagination cursor
+</ResponseField>
+
+---
+
+## orderGroup
+
+Get details of an order group (OCO/OSO orders).
+
+```typescript
+const group = await tdg.orderGroup(payload, config?);
+```
+
+<ParamField path="payload" type="IApiGetOrderGroupRequest" required>
+  The order group request
+  
+  <Expandable title="properties">
+    <ParamField path="orderGroupId" type="string" required>
+      The order group ID to retrieve
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiGetOrderGroupResponse">
+  The order group details
+</ResponseField>
+
+---
+
+## replaceOrders
+
+Replace a position's take-profit/stop-loss orders.
+
+```typescript
+const result = await tdg.replaceOrders(payload, config?);
+```
+
+<ParamField path="payload" type="IApiReplaceOrdersRequest" required>
+  The replace orders request
+</ParamField>
+
+<ResponseField name="result" type="IApiReplaceOrdersResponse">
+  The replacement operation result
+</ResponseField>
+
+---
+
+## preOrderCheck
+
+Validate an order before submission.
+
+```typescript
+const checkResult = await tdg.preOrderCheck(payload, config?);
+```
+
+<ParamField path="payload" type="IApiPreOrderCheckRequest" required>
+  The pre-order check request
+</ParamField>
+
+<ResponseField name="result" type="IApiPreOrderCheckResponse">
+  Validation results
+</ResponseField>
+
+---
+
+## dedustPosition
+
+Close small positions ("dust") that are below the minimum tradable size.
+
+```typescript
+const result = await tdg.dedustPosition(payload, config?);
+```
+
+<ParamField path="payload" type="IApiDedustPositionRequest" required>
+  The dedust position request
+</ParamField>
+
+<ResponseField name="result" type="IApiDedustPositionResponse">
+  The dedust operation result
+</ResponseField>
+
+---
+
+## getPriceProtectionBands
+
+Get price protection bands for all instruments.
+
+```typescript
+const bands = await tdg.getPriceProtectionBands(config?);
+```
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiGetPriceProtectionBandsResponse">
+  Price protection bands for all instruments
+</ResponseField>
+
+---
+
+## Related Resources
+
+- [Position Management](/api/tdg/positions)
+- [Account Operations](/api/tdg/account)
+- [GRVT Trading API Documentation](https://api-docs.grvt.io/trading_api/)

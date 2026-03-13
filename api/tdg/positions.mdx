@@ -1,0 +1,368 @@
+---
+title: "Position Management"
+description: "Methods for managing positions, leverage, and margin"
+---
+
+The TDG class provides methods for querying and managing trading positions, including position configuration, margin adjustments, and leverage settings.
+
+## positions
+
+Get all positions for a sub-account.
+
+**Reference:** [GRVT API - Positions](https://api-docs.grvt.io/trading_api/#positions)
+
+```typescript
+const positions = await tdg.positions(payload, config?);
+```
+
+<ParamField path="payload" type="IApiPositionsRequest" required>
+  The positions request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query positions for
+    </ParamField>
+    
+    <ParamField path="kind" type="EKind[]">
+      Filter by instrument kind (PERPETUAL, FUTURE, CALL, PUT)
+    </ParamField>
+    
+    <ParamField path="base" type="string[]">
+      Filter by base currency
+    </ParamField>
+    
+    <ParamField path="quote" type="string[]">
+      Filter by quote currency
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiPositionsResponse">
+  Array of positions with their details including size, unrealized PnL, and margin info
+</ResponseField>
+
+### Example
+
+```typescript
+// Get all positions
+const positions = await tdg.positions({
+  subAccountId: '0x123...'
+});
+
+positions.result.forEach(position => {
+  console.log(`${position.instrument}: ${position.size} @ ${position.markPrice}`);
+});
+
+// Get only BTC perpetual positions
+const btcPositions = await tdg.positions({
+  subAccountId: '0x123...',
+  kind: ['PERPETUAL'],
+  base: ['BTC']
+});
+```
+
+---
+
+## setPositionConfig
+
+Set the margin mode and leverage for positions.
+
+```typescript
+const result = await tdg.setPositionConfig(payload, config?);
+```
+
+<ParamField path="payload" type="IApiSetSubAccountPositionMarginConfigRequest" required>
+  The position configuration request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to configure
+    </ParamField>
+    
+    <ParamField path="instrument" type="string" required>
+      The instrument to configure (e.g., `BTC_USDT_Perp`)
+    </ParamField>
+    
+    <ParamField path="marginType" type="EPositionMarginType" required>
+      The margin type: `CROSS` or `ISOLATED`
+    </ParamField>
+    
+    <ParamField path="leverage" type="string">
+      The leverage to set (for isolated margin)
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiSetSubAccountPositionMarginConfigResponse">
+  Confirmation of the configuration change
+</ResponseField>
+
+### Example
+
+```typescript
+// Set isolated margin with 10x leverage
+const result = await tdg.setPositionConfig({
+  subAccountId: '0x123...',
+  instrument: 'BTC_USDT_Perp',
+  marginType: 'ISOLATED',
+  leverage: '10',
+  signature: {
+    // ... signature details
+  }
+});
+
+// Switch to cross margin
+const result = await tdg.setPositionConfig({
+  subAccountId: '0x123...',
+  instrument: 'ETH_USDT_Perp',
+  marginType: 'CROSS',
+  signature: {
+    // ... signature details
+  }
+});
+```
+
+---
+
+## addPositionMargin
+
+Add or remove margin from an isolated position.
+
+```typescript
+const result = await tdg.addPositionMargin(payload, config?);
+```
+
+<ParamField path="payload" type="IApiAddIsolatedPositionMarginRequest" required>
+  The add position margin request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID
+    </ParamField>
+    
+    <ParamField path="instrument" type="string" required>
+      The instrument with the isolated position
+    </ParamField>
+    
+    <ParamField path="amount" type="string" required>
+      Amount to add (positive) or remove (negative), in quote asset units
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiAddIsolatedPositionMarginResponse">
+  Success status of the margin adjustment
+</ResponseField>
+
+### Example
+
+```typescript
+// Add 1000 USDT margin to position
+const result = await tdg.addPositionMargin({
+  subAccountId: '0x123...',
+  instrument: 'BTC_USDT_Perp',
+  amount: '1000',
+  signature: {
+    // ... signature details
+  }
+});
+
+// Remove 500 USDT margin from position
+const result = await tdg.addPositionMargin({
+  subAccountId: '0x123...',
+  instrument: 'BTC_USDT_Perp',
+  amount: '-500',
+  signature: {
+    // ... signature details
+  }
+});
+```
+
+---
+
+## getPositionMarginLimits
+
+Get the minimum and maximum margin limits for an isolated position.
+
+```typescript
+const limits = await tdg.getPositionMarginLimits(payload, config?);
+```
+
+<ParamField path="payload" type="IApiGetIsolatedPositionMarginLimitsRequest" required>
+  The get position margin limits request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID
+    </ParamField>
+    
+    <ParamField path="instrument" type="string" required>
+      The instrument to query limits for
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiGetIsolatedPositionMarginLimitsResponse">
+  The minimum and maximum margin amounts for the position
+</ResponseField>
+
+---
+
+## getAllInitialLeverage
+
+Get initial leverage settings for all instruments.
+
+**Reference:** [GRVT API - Get All Initial Leverage](https://api-docs.grvt.io/trading_api/#get-all-initial-leverage)
+
+```typescript
+const leverage = await tdg.getAllInitialLeverage(payload, config?);
+```
+
+<ParamField path="payload" type="IApiGetAllInitialLeverageRequest" required>
+  The get all initial leverage request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiGetAllInitialLeverageResponse">
+  Map of instruments to their initial leverage settings
+</ResponseField>
+
+---
+
+## setInitialLeverage
+
+Set the initial leverage for an instrument.
+
+**Reference:** [GRVT API - Set Initial Leverage](https://api-docs.grvt.io/trading_api/#set-initial-leverage)
+
+```typescript
+const result = await tdg.setInitialLeverage(payload, config?);
+```
+
+<ParamField path="payload" type="IApiSetInitialLeverageRequest" required>
+  The set initial leverage request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID
+    </ParamField>
+    
+    <ParamField path="instrument" type="string" required>
+      The instrument to set leverage for
+    </ParamField>
+    
+    <ParamField path="leverage" type="string" required>
+      The leverage value to set
+    </ParamField>
+    
+    <ParamField path="signature" type="ISignature" required>
+      Signature authenticating this request
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiSetInitialLeverageResponse">
+  Confirmation of the leverage change
+</ResponseField>
+
+### Example
+
+```typescript
+const result = await tdg.setInitialLeverage({
+  subAccountId: '0x123...',
+  instrument: 'ETH_USDT_Perp',
+  leverage: '20',
+  signature: {
+    // ... signature details
+  }
+});
+```
+
+---
+
+## getMarginTiers
+
+Get margin tier information for all instruments.
+
+```typescript
+const tiers = await tdg.getMarginTiers(config?);
+```
+
+<ParamField path="config" type="AxiosRequestConfig">
+  Optional Axios request configuration
+</ParamField>
+
+<ResponseField name="result" type="IApiGetMarginTiersResponse">
+  Margin tier information including maintenance margin requirements by position size
+</ResponseField>
+
+---
+
+## fundingPaymentHistory
+
+Get funding payment history for perpetual positions.
+
+**Reference:** [GRVT API - Funding Payment History](https://api-docs.grvt.io/trading_api/#funding-payment-history)
+
+```typescript
+const history = await tdg.fundingPaymentHistory(payload, config?);
+```
+
+<ParamField path="payload" type="IApiFundingPaymentHistoryRequest" required>
+  The funding payment history request
+  
+  <Expandable title="properties">
+    <ParamField path="subAccountId" type="string" required>
+      The sub-account ID to query
+    </ParamField>
+    
+    <ParamField path="instrument" type="string">
+      Filter by specific instrument
+    </ParamField>
+    
+    <ParamField path="startTime" type="string">
+      Start time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="endTime" type="string">
+      End time in unix nanoseconds
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum number of records (default: 500, max: 1000)
+    </ParamField>
+    
+    <ParamField path="cursor" type="string">
+      Pagination cursor
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="result" type="IApiFundingPaymentHistoryResponse">
+  Funding payment history with pagination support
+</ResponseField>
+
+---
+
+## Related Resources
+
+- [Order Management](/api/tdg/orders)
+- [Account Operations](/api/tdg/account)
+- [GRVT Trading API Documentation](https://api-docs.grvt.io/trading_api/)
