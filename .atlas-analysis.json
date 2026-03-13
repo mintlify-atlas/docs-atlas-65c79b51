@@ -1,0 +1,112 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "GRVT JavaScript Client",
+  "projectDescription": "Node.js & JavaScript SDK for GRVT REST APIs & WebSockets",
+  "theme": "aspen",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/authentication",
+              "concepts/configuration",
+              "concepts/error-handling"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/market-data",
+              "guides/trading",
+              "guides/websockets"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Market Data (MDG)",
+            "pages": [
+              "api/mdg/overview",
+              "api/mdg/instruments",
+              "api/mdg/market-data",
+              "api/mdg/vault"
+            ]
+          },
+          {
+            "group": "Trading (TDG)",
+            "pages": [
+              "api/tdg/overview",
+              "api/tdg/orders",
+              "api/tdg/positions",
+              "api/tdg/account",
+              "api/tdg/transfers",
+              "api/tdg/vault"
+            ]
+          },
+          {
+            "group": "WebSocket",
+            "pages": [
+              "api/websocket/overview",
+              "api/websocket/market-streams",
+              "api/websocket/trading-streams"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/interfaces",
+              "api/types/enums"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Market data API with instruments, tickers, orderbook, and candlestick data",
+    "Trading API for orders, positions, and account management",
+    "WebSocket support for real-time market and trading data streams",
+    "Full TypeScript support with comprehensive type definitions",
+    "Vault operations for both market data and trading"
+  ],
+  "publicApiSurface": [
+    "MDG.instrument()",
+    "MDG.instruments()",
+    "MDG.miniTicker()",
+    "MDG.ticker()",
+    "MDG.orderBook()",
+    "MDG.trade()",
+    "MDG.tradesHistory()",
+    "MDG.candlestick()",
+    "MDG.funding()",
+    "TDG.createOrder()",
+    "TDG.cancelOrder()",
+    "TDG.cancelAllOrders()",
+    "TDG.openOrders()",
+    "TDG.orderHistory()",
+    "TDG.positions()",
+    "TDG.subAccountSummary()",
+    "TDG.transfer()",
+    "TDG.withdrawal()",
+    "WS (WebSocket client)",
+    "WS.subscribe()",
+    "WS.unsubscribe()"
+  ]
+}
